@@ -1,10 +1,13 @@
 using System.IO;
+using System.ComponentModel;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Media;
 using Amazon.SecurityToken.Model;
 using AwsAppDeployer.Models;
 using AwsAppDeployer.Services;
 using Microsoft.Win32;
+using StatusHub;
 
 namespace AwsAppDeployer;
 
@@ -12,6 +15,7 @@ public partial class MainWindow : Window
 {
     private readonly EcrPublisher _publisher = new(new DockerCli());
     private readonly LoadBalancedStack _stack = new();
+    private readonly StatusHubReporter _statusHub;
     private CancellationTokenSource? _operationCancellation;
     private string? _verifiedImageUri;
 
@@ -19,10 +23,23 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         LoadProfiles();
+        TopbarRegion.Text = RegionBox.Text.Trim();
+        var sourceBranch = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
+            .SingleOrDefault(attribute => attribute.Key == "SourceBranch")?.Value ?? "unavailable";
+        _statusHub = new StatusHubReporter(FindRepositoryRoot(), sourceBranch);
+        _statusHub.ReplyReceived += message => Dispatcher.BeginInvoke(() => AppendLog($"Status Hub reply received: {message}"));
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
-        var processPath = Environment.ProcessPath;
-        var buildTime = string.IsNullOrEmpty(processPath) ? DateTimeOffset.UtcNow : File.GetLastWriteTimeUtc(processPath);
-        BuildStamp.Text = $"Version {version}\nUpdated with build {buildTime.ToLocalTime():yyyy-MM-dd HH:mm zzz}";
+        var buildTimeText = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
+            .SingleOrDefault(attribute => attribute.Key == "BuildTimeUtc")?.Value;
+        var buildTime = DateTimeOffset.TryParse(buildTimeText, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+            out var buildInstant)
+            ? buildInstant.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture)
+            : "Build time unavailable";
+        var sourceCommit = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
+            .SingleOrDefault(attribute => attribute.Key == "SourceCommit")?.Value;
+        var source = string.IsNullOrWhiteSpace(sourceCommit) ? "Source unavailable" : $"Source {sourceCommit}";
+        BuildStamp.Text = $"Version {version}\nUpdated {buildTime}\n{source}";
     }
 
     private void LoadProfiles()
@@ -42,7 +59,9 @@ public partial class MainWindow : Window
             var identity = await sts.GetCallerIdentityAsync(new GetCallerIdentityRequest(), token);
             WorkspaceIdentity.Text = $"{identity.Account}\n{identity.Arn}";
             AppendLog($"Verified account {identity.Account} in {session.RegionName}.");
+            OperationState.Text = $"Account verified in {session.RegionName}.";
             SetStatus("Account verified", true);
+            QueueStatusHubUpdate("AWS access verification completed.", "Access verified");
         });
     }
 
@@ -61,7 +80,9 @@ public partial class MainWindow : Window
             _verifiedImageUri = image;
             ImageUriBox.Text = image;
             AppendLog("ECR push completed. The image is ready for deployment review.");
+            OperationState.Text = $"Image published: {image}";
             SetStatus("Image published", true);
+            QueueStatusHubUpdate("Image publishing completed.", "Image published");
         });
     }
 
@@ -93,11 +114,14 @@ public partial class MainWindow : Window
 
         await RunOperationAsync("Creating AWS deployment", async token =>
         {
-            var endpoint = await _stack.CreateAsync(GetSession(), plan, AppendLog, token);
-            AppendLog($"CloudFormation completed. Service endpoint: {endpoint}");
-            SetStatus("Service created", true);
-            OperationState.Text = $"Service is available at {endpoint}";
-            MessageBox.Show(this, $"CloudFormation reported success.\n\n{endpoint}\n\nConfirm the application itself and its health check in the target group before sharing this address.", "Stack creation completed", MessageBoxButton.OK, MessageBoxImage.Information);
+            var result = await _stack.CreateAsync(GetSession(), plan, AppendLog, token);
+            AppendLog($"Service health verified: {result.RunningTaskCount}/{result.DesiredTaskCount} tasks running, {result.HealthyTargetCount} healthy targets, HTTP {result.ApplicationHealthStatusCode}.");
+            SetStatus("Service healthy", true);
+            OperationState.Text = $"Verified endpoint: {result.ServiceUrl}";
+            QueueStatusHubUpdate("Service deployment and health checks completed.", "Service healthy");
+            MessageBox.Show(this,
+                $"The service is responding through its load balancer.\n\nEndpoint: {result.ServiceUrl}\nHealthy targets: {result.HealthyTargetCount}/{result.DesiredTaskCount}\nHealth response: HTTP {result.ApplicationHealthStatusCode}\nVerified at: {result.VerifiedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss zzz}",
+                "Service health verified", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
@@ -121,18 +145,18 @@ public partial class MainWindow : Window
         if (_operationCancellation is not null) return;
         _operationCancellation = new CancellationTokenSource();
         SetBusy(true, label);
-        SetStatus("Working", false);
         AppendLog($"[{DateTimeOffset.Now:HH:mm:ss}] {label}.");
+        QueueStatusHubUpdate($"{label} started.", label);
         try
         {
             await operation(_operationCancellation.Token);
-            OperationState.Text = label + " completed.";
         }
         catch (OperationCanceledException)
         {
             SetStatus("Cancelled", false);
             OperationState.Text = "The local operation was cancelled. A CloudFormation stack may continue in AWS if stack creation had already started. Inspect it before retrying.";
             AppendLog("Operation cancelled. Verify AWS stack state before retrying.");
+            QueueStatusHubUpdate("The current operation was cancelled.", "Operation cancelled");
         }
         catch (Exception exception)
         {
@@ -140,29 +164,96 @@ public partial class MainWindow : Window
             SetStatus("Needs attention", false);
             OperationState.Text = message;
             AppendLog($"Operation stopped: {message}");
+            QueueStatusHubUpdate("The current operation did not complete.", "Needs attention");
             ShowError(message);
         }
         finally
         {
             _operationCancellation.Dispose();
             _operationCancellation = null;
-            SetBusy(false, "Ready");
+            SetBusy(false, string.Empty);
         }
     }
 
     private void SetBusy(bool busy, string label)
     {
         CancelButton.IsEnabled = busy;
+        DeploymentInputs.IsEnabled = !busy;
         DeployButton.IsEnabled = !busy;
         ProfileBox.IsEnabled = !busy;
         RegionBox.IsEnabled = !busy;
-        StatusPill.Text = label;
+        if (busy) SetStatus(label, false);
     }
 
     private void SetStatus(string label, bool success)
     {
         StatusPill.Text = label;
-        StatusPill.Foreground = success ? System.Windows.Media.Brushes.DarkGreen : System.Windows.Media.Brushes.DarkGoldenrod;
+        StatusPill.Foreground = success ? Brushes.DarkGreen : new SolidColorBrush(Color.FromRgb(139, 86, 18));
+        StatusPillBorder.Background = success
+            ? new SolidColorBrush(Color.FromRgb(230, 244, 235))
+            : new SolidColorBrush(Color.FromRgb(255, 241, 214));
+    }
+
+    private void RegionBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        TopbarRegion.Text = string.IsNullOrWhiteSpace(RegionBox.Text) ? "Region not set" : RegionBox.Text.Trim();
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        await _statusHub.InitializeAsync();
+        UpdateStatusHubSurface();
+        QueueStatusHubUpdate("Deployment workspace opened.", "Ready for account verification");
+    }
+
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        _statusHub.FinishBeforeClose();
+        _statusHub.Dispose();
+    }
+
+    private async void RefreshStatusHub_Click(object sender, RoutedEventArgs e)
+    {
+        HubStateText.Text = "Checking";
+        HubDetailText.Text = "Checking the configured Status Hub connection.";
+        await _statusHub.InitializeAsync();
+        await _statusHub.ReportAsync("Status Hub connection refreshed.", "Checking connection");
+        UpdateStatusHubSurface();
+    }
+
+    private async void QueueStatusHubUpdate(string summary, string currentStep)
+    {
+        await _statusHub.ReportAsync(summary, currentStep);
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+        Dispatcher.BeginInvoke(UpdateStatusHubSurface);
+    }
+
+    private void UpdateStatusHubSurface()
+    {
+        var connected = _statusHub.State == "Connected";
+        HubStateText.Text = _statusHub.State;
+        HubDetailText.Text = _statusHub.Detail;
+        HubStateText.Foreground = connected ? Brushes.DarkGreen : new SolidColorBrush(Color.FromRgb(139, 86, 18));
+        HubStateBorder.Background = connected
+            ? new SolidColorBrush(Color.FromRgb(230, 244, 235))
+            : new SolidColorBrush(Color.FromRgb(255, 241, 214));
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var starts = new[] { Environment.CurrentDirectory, AppContext.BaseDirectory };
+        foreach (var start in starts)
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory is not null)
+            {
+                var gitPath = Path.Combine(directory.FullName, ".git");
+                if (Directory.Exists(gitPath) || File.Exists(gitPath)) return directory.FullName;
+                directory = directory.Parent;
+            }
+        }
+
+        return Environment.CurrentDirectory;
     }
 
     private void AppendLog(string message) => Dispatcher.Invoke(() =>

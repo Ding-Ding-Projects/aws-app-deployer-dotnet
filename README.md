@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** the ECR and new-stack deployment paths are implemented in source and the desktop project builds. No AWS resources have been created or live-deployment workflow verified. The broader product and repository requirements remain in [the feature coverage record](docs/completeness/feature-status.md).
+**Development status:** the source implements ECR image publishing and new ECS/Fargate stack creation behind an Application Load Balancer. The current candidate adds ECS service, target-group, and application health polling, a deployment-specific custom title bar, build provenance metadata, and a Status Hub client. This candidate has not been rebuilt or exercised against AWS. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
 
 ## Quick start
 
@@ -28,11 +28,11 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. Version 0.1.0 produced `Setup.exe`, `RELEASES`, and a full package in the local build output. Installation, launch, update, and uninstall behavior remain unverified. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
+Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. The earlier 0.1.0 baseline produced `Setup.exe`, `RELEASES`, and a full package; the current source candidate has not been rebuilt. Installation, launch, update, uninstall, and live AWS behavior remain unverified. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
 
 ## Design and verification
 
-The WPF screen is a source draft. The required design-board workflow is not available in the current development session, and no built-interface screenshots are included yet. The full feature and visual verification work remains open in `ROADMAP.md`.
+The WPF shell now has a product-branded title bar with the ECR to ECS Fargate to load-balancer route, current AWS region, and native caption controls. Its local design reference is in design/topbar-handoff.md. The design-board canvas is unavailable in this development session. No built-interface inspection or screenshots are included, so layout and accessibility remain unverified. The broader feature and visual verification work remains open in ROADMAP.md.md`.
 
 <details>
 <summary>Security notes</summary>
@@ -42,6 +42,7 @@ The WPF screen is a source draft. The required design-board workflow is not avai
 - New tasks use private subnets and accept inbound traffic only from the load balancer security group.
 - The load balancer is internet-facing. Without a supplied ACM certificate, it serves HTTP.
 - CloudFormation termination protection is enabled for the created stack.
+- The C# Status Hub client reads configuration from its trusted process environment. It does not store or display Status Hub credentials. Live Status Hub acceptance remains unverified.
 - Private task subnets require NAT or ECR VPC endpoints for image pulls and log delivery.
 - A deployment can create billable ECR, ECS, load-balancer, logging, and network resources.
 

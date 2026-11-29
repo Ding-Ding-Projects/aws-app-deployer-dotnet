@@ -20,6 +20,24 @@
           "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
         }
       },
+      "AWSSDK.ECS": {
+        "type": "Direct",
+        "requested": "[4.1.1.1, )",
+        "resolved": "4.1.1.1",
+        "contentHash": "1WE41p1HojT6F8Fw+DcGsByHMl9eD4x79sfoZk4u3l043BaiuaI3I8/8uY70jYVXuHjZWDG6mGF5jpNZP/zgyQ==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "AWSSDK.ElasticLoadBalancingV2": {
+        "type": "Direct",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "xy5S08nFKeYIguRgvSo1vi4IFf6yroARJnLhCzEni9xffMylPJicWcuXX7ZzvCLJqnjVh6vsdSTbxgKpdw0/hg==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
       "AWSSDK.SecurityToken": {
         "type": "Direct",
         "requested": "[4.1.1.1, )",

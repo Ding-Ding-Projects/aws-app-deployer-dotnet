@@ -2,17 +2,17 @@
 
 ## Core deployment workflow
 
-- [ ] Restore the exact container-publish workflow against local Docker, private ECR, and a disposable AWS account.
-- [ ] Verify new ECS/Fargate service creation, public load balancer routing, target health, HTTPS redirect, and rollback using a real deployment.
+- [ ] Build and package the current task candidate through the root entrypoints.
+- [ ] Verify new ECS/Fargate service creation, public load-balancer routing, target health, HTTPS redirect, and rollback using a real deployment.
 - [ ] Add network discovery and preflight for VPCs, Availability Zones, subnet routes, NAT, and ECR endpoints.
 - [ ] Add safe stack update, drift review, recovery, and explicit removal workflows with cost and deletion confirmation.
 - [ ] Verify logs, service health, and deployment recovery from the built desktop application.
 
 ## Required product coverage
 
-- [ ] Complete every applicable product, documentation, and repository requirement in [the feature coverage record](docs/completeness/feature-status.md). No item is waived.
+- [ ] Complete every applicable product, documentation, and repository requirement in the feature coverage record. No item is waived.
 - [ ] Implement the remaining application workflows and settings with localization, persistence, accessibility, built-interface verification, and evidence.
-- [ ] Replace the current visual draft with the reviewed design-board handoff and inspect the real built interface.
+- [ ] Replace the current local top bar handoff with a reviewed design-board handoff and inspect the real built interface. The design-board control is unavailable in the current development session.
 - [ ] Deliver and verify the public documentation website, complete articles, wiki content, internal navigation, and the repository homepage address.
 - [ ] Verify the setup wizard, Squirrel installer, app update path, build companion, and all required deployment forms.
 - [ ] Resolve the transitive installer-tool advisories and prove the final installer dependency inventory.

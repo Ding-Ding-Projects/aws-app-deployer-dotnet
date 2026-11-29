@@ -16,6 +16,6 @@ Without a certificate ARN, the load balancer returns an HTTP endpoint. With a va
 
 ## Recovery and lifecycle
 
-This first implementation creates new stacks only. It refuses an existing stack name and does not update, adopt, or delete stacks. The application waits up to 90 minutes for CloudFormation to complete. If the local operation is cancelled after stack submission, CloudFormation may continue. Check the stack in AWS before attempting another deployment.
+This implementation creates new stacks only. It refuses an existing stack name and does not update, adopt, or delete stacks. It waits up to 90 minutes for CloudFormation to complete, then checks the ECS service, target group, and configured application health endpoint for up to 20 minutes. It reports a healthy endpoint only when the desired task count is running, no task remains pending, the target group has enough healthy targets, and the health path responds with HTTP 200 through 399. A failed or timed-out health check leaves the termination-protected stack in place and returns an explicit unverified state.
 
-The source build has not been tested against a real VPC, subnet route table, ACM certificate, or ECS service. Confirm the target-group health and application endpoint in AWS before sharing the URL.
+No real deployment has been run for this source candidate. The health-reporting path still needs confirmation against a real VPC, subnet route table, ACM certificate, and ECS service before the URL can be treated as verified.

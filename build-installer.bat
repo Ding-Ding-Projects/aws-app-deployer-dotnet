@@ -3,12 +3,22 @@ setlocal
 set "ROOT=%~dp0"
 set "REPO_ROOT=%ROOT:~0,-1%"
 set "APP_VERSION=%~1"
-if not defined APP_VERSION set "APP_VERSION=0.1.0"
+if not defined APP_VERSION set "APP_VERSION=0.2.0"
 call "%ROOT%build.bat"
 if errorlevel 1 exit /b %errorlevel%
+for /f "delims=" %%I in ('powershell.exe -NoLogo -NoProfile -Command "[DateTimeOffset]::UtcNow.ToString([string][char]111)"') do set "BUILD_TIME_UTC=%%I"
+set "SOURCE_COMMIT=unavailable"
+for /f "delims=" %%I in ('git -C "%ROOT%" rev-parse HEAD 2^>nul') do set "SOURCE_COMMIT=%%I"
+if not defined BUILD_TIME_UTC exit /b 1
+if "%SOURCE_COMMIT%"=="unavailable" (
+  echo ERROR: Source commit provenance is required. Run this entrypoint from a source control checkout.
+  exit /b 1
+)
+set "SOURCE_BRANCH=detached"
+for /f "delims=" %%I in ('git -C "%ROOT%" branch --show-current 2^>nul') do set "SOURCE_BRANCH=%%I"
 dotnet restore "%ROOT%packaging\Squirrel.Tools.csproj" --use-lock-file
 if errorlevel 1 exit /b %errorlevel%
-dotnet publish "%ROOT%src\AwsAppDeployer\AwsAppDeployer.csproj" --configuration Release --runtime win-x64 --self-contained true -p:Version=%APP_VERSION% -p:PackageVersion=%APP_VERSION% -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:RestorePackagesWithLockFile=true --output "%ROOT%artifacts\publish\win-x64\%APP_VERSION%"
+dotnet publish "%ROOT%src\AwsAppDeployer\AwsAppDeployer.csproj" --configuration Release --runtime win-x64 --self-contained true -p:Version=%APP_VERSION% -p:PackageVersion=%APP_VERSION% -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:RestorePackagesWithLockFile=true -p:BuildTimeUtc="%BUILD_TIME_UTC%" -p:SourceCommit="%SOURCE_COMMIT%" -p:SourceBranch="%SOURCE_BRANCH%" --output "%ROOT%artifacts\publish\win-x64\%APP_VERSION%"
 if errorlevel 1 exit /b %errorlevel%
 dotnet pack "%ROOT%packaging\AwsAppDeployer.Package.csproj" --configuration Release -p:Version=%APP_VERSION% -p:PackageVersion=%APP_VERSION% -p:PublishFolder="%ROOT%artifacts\publish\win-x64\%APP_VERSION%" --output "%ROOT%artifacts\nuget"
 if errorlevel 1 exit /b %errorlevel%

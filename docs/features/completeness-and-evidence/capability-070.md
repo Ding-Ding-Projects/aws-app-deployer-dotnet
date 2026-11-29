@@ -2,11 +2,15 @@
 
 **Applies to:** desktop application, public documentation website, browser extension
 
-**Current state:** Incomplete.
+**Current state:** Partial.
+
+## Implemented source
+
+The root build scripts now pass the source commit, source branch, and a UTC build timestamp into assembly metadata. The WPF front screen reads that metadata and displays the version, local-time update stamp with timezone, and source identifier. When provenance is absent, the screen reports that the build time or source is unavailable instead of using an executable file timestamp.
 
 ## What remains
 
-Implementation, task workflow, configuration and failure handling, localization, persistence where relevant, focused verification, and built-surface evidence remain incomplete.
+The current source candidate has not been rebuilt. The runtime display, exact source binding, timestamp conversion, unavailable-provenance state, and bundled installer output remain unverified. No tests or screenshots were run under the active ultra-speed feature-or-fix release pass.
 
 ## Completion evidence
 

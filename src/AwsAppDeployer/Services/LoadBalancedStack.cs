@@ -1,6 +1,9 @@
 using Amazon.CloudFormation;
 using Amazon.CloudFormation.Model;
+using Amazon.ECS.Model;
+using Amazon.ElasticLoadBalancingV2.Model;
 using AwsAppDeployer.Models;
+using System.Net;
 
 namespace AwsAppDeployer.Services;
 
@@ -8,7 +11,7 @@ public sealed class LoadBalancedStack
 {
     public string BuildTemplate() => Template;
 
-    public async Task<string> CreateAsync(
+    public async Task<DeploymentResult> CreateAsync(
         AwsSession session,
         DeploymentPlan plan,
         Action<string> output,
@@ -58,8 +61,17 @@ public sealed class LoadBalancedStack
 
             if (state == "CREATE_COMPLETE")
             {
-                var outputUrl = stack.Outputs.SingleOrDefault(item => item.OutputKey == "ServiceUrl")?.OutputValue;
-                return outputUrl ?? throw new System.InvalidOperationException("CloudFormation completed without the expected service URL output.");
+                var outputs = stack.Outputs.ToDictionary(item => item.OutputKey, item => item.OutputValue, StringComparer.Ordinal);
+                return await WaitForServiceHealthAsync(
+                    session,
+                    plan,
+                    stack.StackId ?? plan.StackName,
+                    GetOutput(outputs, "ServiceUrl"),
+                    GetOutput(outputs, "EcsClusterName"),
+                    GetOutput(outputs, "EcsServiceName"),
+                    GetOutput(outputs, "TargetGroupArn"),
+                    output,
+                    cancellationToken);
             }
 
             if (state.EndsWith("_FAILED", StringComparison.Ordinal) || state == "ROLLBACK_COMPLETE")
@@ -67,6 +79,107 @@ public sealed class LoadBalancedStack
         }
 
         throw new TimeoutException("CloudFormation has not reached a terminal state after 90 minutes. The stack may still be running; inspect it before starting another deployment.");
+    }
+
+    private static async Task<DeploymentResult> WaitForServiceHealthAsync(
+        AwsSession session,
+        DeploymentPlan plan,
+        string stackId,
+        string serviceUrl,
+        string clusterName,
+        string serviceName,
+        string targetGroupArn,
+        Action<string> output,
+        CancellationToken cancellationToken)
+    {
+        using var ecs = session.CreateEcsClient();
+        using var loadBalancing = session.CreateLoadBalancingClient();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        var healthUri = new UriBuilder(serviceUrl)
+        {
+            Path = plan.HealthCheckPath,
+            Query = string.Empty,
+            Fragment = string.Empty
+        }.Uri;
+        var deadline = DateTimeOffset.UtcNow.AddMinutes(20);
+
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var serviceResponse = await ecs.DescribeServicesAsync(new DescribeServicesRequest
+            {
+                Cluster = clusterName,
+                Services = [serviceName]
+            }, cancellationToken);
+            var serviceFailure = serviceResponse.Failures.FirstOrDefault();
+            if (serviceFailure is not null)
+                throw new InvalidOperationException($"ECS could not inspect service '{serviceName}': {serviceFailure.Reason ?? serviceFailure.Detail ?? "unknown reason"}.");
+            var service = serviceResponse.Services.SingleOrDefault()
+                ?? throw new InvalidOperationException($"ECS did not return service '{serviceName}' for cluster '{clusterName}'.");
+            if (string.Equals(service.Status, "INACTIVE", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"ECS service '{serviceName}' became inactive before reaching a healthy state. The CloudFormation stack remains in place; inspect it before retrying.");
+
+            var targetResponse = await loadBalancing.DescribeTargetHealthAsync(new DescribeTargetHealthRequest
+            {
+                TargetGroupArn = targetGroupArn
+            }, cancellationToken);
+            var targets = targetResponse.TargetHealthDescriptions;
+            var healthyTargets = targets.Count(target => string.Equals(target.TargetHealth?.State?.Value, "healthy", StringComparison.OrdinalIgnoreCase));
+            var desiredCount = service.DesiredCount;
+            var runningCount = service.RunningCount;
+            var pendingCount = service.PendingCount;
+            output($"Service health: {runningCount}/{desiredCount} tasks running, {healthyTargets} healthy load-balancer targets, {pendingCount} pending.");
+
+            var serviceReady = desiredCount > 0 && runningCount >= desiredCount && pendingCount == 0;
+            if (serviceReady && healthyTargets >= desiredCount)
+            {
+                try
+                {
+                    using var response = await http.GetAsync(healthUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                    var statusCode = (int)response.StatusCode;
+                    if (statusCode is >= 200 and <= 399)
+                    {
+                        output($"Application health endpoint responded with HTTP {statusCode}; target group reports {healthyTargets} healthy targets.");
+                        return new DeploymentResult(
+                            plan.StackName,
+                            stackId,
+                            serviceUrl,
+                            clusterName,
+                            serviceName,
+                            targetGroupArn,
+                            desiredCount,
+                            runningCount,
+                            healthyTargets,
+                            statusCode,
+                            DateTimeOffset.UtcNow);
+                    }
+
+                    output($"Application health endpoint returned HTTP {statusCode}; the service is not reported ready.");
+                }
+                catch (HttpRequestException exception)
+                {
+                    output($"Application health endpoint is not reachable yet: {exception.GetBaseException().Message}");
+                }
+                catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    output("Application health endpoint request timed out; checking again while the health window remains open.");
+                }
+            }
+
+            var remaining = deadline - DateTimeOffset.UtcNow;
+            if (remaining <= TimeSpan.Zero) break;
+            await Task.Delay(remaining < TimeSpan.FromSeconds(15) ? remaining : TimeSpan.FromSeconds(15), cancellationToken);
+        }
+
+        throw new TimeoutException($"ECS service '{serviceName}' did not reach the required running-task, healthy-target, and application-endpoint state within 20 minutes. The stack remains in AWS with termination protection; inspect its ECS events and target group before retrying. Endpoint checked: {healthUri}");
+    }
+
+    private static string GetOutput(IReadOnlyDictionary<string, string?> outputs, string key)
+    {
+        if (!outputs.TryGetValue(key, out var value) || string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException($"CloudFormation completed without the expected '{key}' output.");
+        return value;
     }
 
     private const string Template = """
@@ -103,7 +216,8 @@ public sealed class LoadBalancedStack
         "LoadBalancerDnsName": { "Value": { "Fn::GetAtt": [ "LoadBalancer", "DNSName" ] } },
         "ServiceUrl": { "Value": { "Fn::If": [ "HasCertificate", { "Fn::Sub": "https://${LoadBalancer.DNSName}" }, { "Fn::Sub": "http://${LoadBalancer.DNSName}" } ] } },
         "EcsClusterName": { "Value": { "Ref": "Cluster" } },
-        "EcsServiceName": { "Value": { "Fn::GetAtt": [ "Service", "Name" ] } }
+        "EcsServiceName": { "Value": { "Fn::GetAtt": [ "Service", "Name" ] } },
+        "TargetGroupArn": { "Value": { "Ref": "TargetGroup" } }
       }
     }
     """;
