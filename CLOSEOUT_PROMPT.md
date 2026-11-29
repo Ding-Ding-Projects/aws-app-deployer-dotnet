@@ -9,9 +9,10 @@ Build a complete tool that can publish any containerized application to Amazon E
 ## Current source and delivery
 
 - Public main and the live documentation source are based on 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
-- Task branch: ai/feature/20261129-aws-deployer. The latest committed source is 1d7011362cff9a0a155f8864c2a5b18e19085a9f; it has not been published.
-- The latest build succeeded at that commit with 1 nullable warning at StatusHubWorktrees.cs line 138. The app executable was produced.
-- The current working tree contains a source correction for that warning. It has not been committed or rebuilt.
+- Task branch: ai/feature/20261129-aws-deployer. The latest committed source is 8fb450b1760bb20d7a40e5ea53d64508817d964f; it has not been published.
+- The root build succeeded at that source commit with 0 warnings and 0 errors. The static documentation was assembled.
+- The generated application executable has SHA-256 E53A0FE053F2391237D2B383345974FE3DF2FBF5D7007285F78308FDB36D79D1. The application assembly has SHA-256 480D295DFB7C5F0015F888FF7CB90095CA29654E799852D332A5FA7B0F0C4CBA.
+- The installer has not been built for this candidate.
 - The WPF source includes a branded top bar with ECR, ECS Fargate, load-balancer route chips, the current AWS region, and native caption controls.
 - The local top bar design reference is design/topbar-handoff.md. The design-board canvas was unavailable, so the reference is not a reviewed board and the built interface has not been inspected.
 - The live documentation URL is https://ding-ding-projects.github.io/aws-app-deployer-dotnet/. The repository homepage field was read back as that exact URL. Documentation and wiki inventory remain incomplete.
@@ -25,7 +26,6 @@ Directory.Packages.props, CLOSEOUT_PROMPT.md, HANDOFF.md, README.md, ROADMAP.md,
 
 ## Next steps
 
-1. Scan and preserve the nullable-warning correction, then rebuild the exact new source commit.
-2. Build the installer for that same source and version, then inspect its expected outputs and hashes.
-3. Keep the full feature inventory open and report every unbuilt or unverified item accurately.
-4. Do not claim visual acceptance, a release, a public image, or a healthy cloud service without the required readback.
+1. Build the installer against the final source commit, then verify its expected outputs and hashes.
+2. Complete the applicable feature inventory, documentation, wiki, and deployment requirements without claiming unfinished work.
+3. Do not claim visual acceptance, a release, a public image, or a healthy cloud service without the required readback.
