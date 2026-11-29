@@ -20,6 +20,14 @@
 
 - 更新 PDF 表格轉換，將每個儲存格原有內容保留在可收縮並支援換行的容器內。源碼 `801f538ff2fdf397c1f80bb5d2d869659e75c2b9` 已成功編譯及打包；其 PDF 共 212 頁，頁面尺寸為 270 x 480 點，包含 150 個命名目的地、298 個內部連結及 123 個外部連結，大小為 1,449,802 位元組，SHA-256 為 `681F5E87C6A6F7BC81D75352CFD288C1D828E7E625F51169CF3FB2B1B4EE8C62`。第 16 頁仍然裁掉 `REQ-005` 標題的最後一個字元。新的源碼修正尚未重新建置。
 
+### Language mode and personal wording foundation
+
+- Added a persisted language-mode model and local preference store for English, Cantonese, and bilingual modes. Added a generic version-1 personal-wording validator and local cache with a 256 KiB UTF-8 limit, depth limit of 8, Unicode code-point key/value limits, dynamic entry count, duplicate and unsafe-key rejection, strict field/version checks, atomic import, cache revalidation on load, and clear-to-original behavior. No replacement data is bundled in source.
+- The Settings selector, upload and drag-drop controls, replacement in the application text pipeline, localization UI, palette/search and regex integration, celebrations, and built-surface proof are not implemented. These source changes have not been built or tested.
+
+- 新增可保存的語言模式資料模型及本機偏好設定服務，支援英文、粵語及雙語模式。另新增通用版本 1 個人文字驗證器及本機快取，限制 UTF-8 內容為 256 KiB、深度為 8，按 Unicode 碼點限制鍵和值長度，動態接受項目數量，拒絕重複及不安全鍵、未知欄位或版本，並只在完整驗證成功後原子寫入；每次載入會重新驗證，清除後回復原始文字。源碼沒有內建替換內容，開發時亦沒有讀取任何使用者檔案。
+- Settings 選擇器、上傳及拖放控制、應用程式文字管線替換、本地化介面、命令面板與搜尋及 regex 整合、慶祝效果和建置介面證據均未實作。這些源碼尚未建置或測試。
+
 ### Locked restore and installer entrypoint
 
 - Fixed the NU1004 locked-restore mismatch by declaring `win-x64` in the application project and regenerating the package lock with the runtime, self-contained, and single-file properties used by dependency bootstrap. `build-installer.bat /s` now treats `/s` as the silent switch and selects version 0.2.0 by default. The root installer route then completed: application compilation reported 0 warnings and 0 errors, documentation composition succeeded, and PDF plus installer outputs were generated.
@@ -31,6 +39,16 @@
 - 鎖檔修正後首次編譯在 `ManagedDeploymentManager.cs` 發現五個錯誤及一項警告：終止保護 nullable 值需要明確轉為布林值，`FilterLogEventsRequest.StartTime` 需要使用 Unix 毫秒，並移除了已過時的 `Interleaved` 用法。以上問題在後續 0 個警告、0 個錯誤的編譯前已修正。
 - 成功執行時的工作目錄有未提交修改，HEAD 為 `b406fca01ee36007bd3c9b75d17750c03c9a655d`；因此內嵌的源碼識別碼不代表輸出已與單一源碼版本綁定。PDF 日誌記錄 150 篇文章、5 個待發布維基頁面、1,650,561 位元組及 SHA-256 `CACF2929E04E9F5F24396C08829F4EF9A412BFEB631387BE732249623BE10575`。Setup.exe 大小為 65,170,432 位元組，SHA-256 `ECD3A74FC163858EA507D14F28439379CE0D592AB6D67A1135A81878ED3E416B`；RELEASES 大小為 84 位元組，SHA-256 `722100C0AAFC84B2A678043BA40FD9A1713FF8325BA69DB62C26137A5578ED74`；完整套件大小為 64,265,260 位元組，SHA-256 `27488F6B769B243E40506AB19F524F9657029C070E374ECCCFFD828BEC1D01F6`；輸入套件 SHA-256 為 `DE68567AC26F061007356BD8533FF734F610DA465917326531411B75F9E1B69E`。
 - 套件封裝警告尚未處理：SharpCompress 有三項中度安全公告，DeltaCompressionDotNet 有一項相容性警告。本次沒有執行測試或擷取應用程式畫面，亦沒有連接 AWS 或建立任何資源。
+
+### Source-bound build milestone
+
+- Source `666bd15d8b3b3ce6c73d36a9ba91f817248362e9` is on `ai/feature/20261129-aws-deployer`; `git ls-remote` returned the same SHA. Both root entrypoints succeeded for this source with 0 compiler warnings and 0 errors, and the unsigned version 0.2.0 Squirrel installer was verified.
+- The PDF has 150 articles and 5 prepared wiki pages, is 1,691,781 bytes, and has SHA-256 `94AD89AB638DFBF4B1A70DEA934844EF08DFC3436B1D56218D9899F15B6EBCB6`. Setup.exe is 65,170,432 bytes with SHA-256 `68E9B0F973C898BBA0D99B3B86DD8CBDB49987000200E587ABB6A2E002F82521`; RELEASES is 84 bytes with SHA-256 `240DB5842874052A93D3ED9C09811B8148FDC3EF881AC64B8878F9BDEEAD5DF6`; the full package is 64,265,276 bytes with SHA-256 `5DBADD3D3D774FFC941FC256444E3FF46E8A838C28CAA8043BAEE72F83D654BD`.
+- Three moderate SharpCompress advisories, one DeltaCompressionDotNet compatibility warning, and the missing package readme remain unresolved. No tests, screenshots, installer execution, application launch, or AWS resource operations occurred. No release or documentation-site deployment exists. The later language-mode and personal-wording foundation remains unbuilt.
+
+- 源碼 `666bd15d8b3b3ce6c73d36a9ba91f817248362e9` 位於 `ai/feature/20261129-aws-deployer`，`git ls-remote` 讀回相同 SHA。兩個根入口均以此源碼成功完成，編譯為 0 個警告、0 個錯誤，0.2.0 unsigned Squirrel 安裝包已核實。
+- PDF 包含 150 篇文章及 5 頁準備中的 wiki，大小 1,691,781 位元組，SHA-256 `94AD89AB638DFBF4B1A70DEA934844EF08DFC3436B1D56218D9899F15B6EBCB6`。Setup.exe 大小為 65,170,432 位元組，SHA-256 `68E9B0F973C898BBA0D99B3B86DD8CBDB49987000200E587ABB6A2E002F82521`；RELEASES 大小為 84 位元組，SHA-256 `240DB5842874052A93D3ED9C09811B8148FDC3EF881AC64B8878F9BDEEAD5DF6`；完整套件大小為 64,265,276 位元組，SHA-256 `5DBADD3D3D774FFC941FC256444E3FF46E8A838C28CAA8043BAEE72F83D654BD`。
+- 三項 SharpCompress 中度安全公告、一項 DeltaCompressionDotNet 相容性警告及套件缺少 readme 仍未處理。沒有執行測試、截圖、安裝程式執行或應用程式啟動，亦沒有操作 AWS 資源。此來源尚未發布版本或文件網站。之後加入的語言模式及個人文字基礎尚未建置。
 
 ### Verification and remaining work
 
