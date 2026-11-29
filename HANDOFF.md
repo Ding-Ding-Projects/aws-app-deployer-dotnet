@@ -5,8 +5,8 @@
 - Public repository: Ding-Ding-Projects/aws-app-deployer-dotnet.
 - Public main and the live documentation source are at 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
 - Task branch: ai/feature/20261129-aws-deployer.
-- The latest committed source is f5dba470daea596f3efffba43e97d97e6dc6b341. It has been pushed to the task branch but has not been integrated into main.
-- The current working tree contains the API-category composer fix, runtime-specific locked restores, the Squirrel tools lockfile, and related documentation updates. These changes have not been committed or rebuilt.
+- The latest committed source is ab53451680f377f0568505f54eb22784be422522. It is pushed to the task branch but has not been integrated into main.
+- The current working tree contains the PowerShell hash helper, the API-category composer fix, locked restore changes, the Squirrel tools lockfile, and updated build status. These changes have not been committed or rebuilt.
 - The app source includes ECR image publishing, ECS Fargate and Application Load Balancer CloudFormation stack creation, target health polling, Status Hub reporting, build provenance, documentation updates, and the branded top bar.
 - The top bar has a product mark, ECR to ECS Fargate to load-balancer route, live region label, and native caption controls. A local design handoff is in design/topbar-handoff.md.
 - The design-board canvas is unavailable in this development session. The local reference is not a reviewed board and does not prove the built interface.
@@ -20,7 +20,8 @@
 - Build through build.bat succeeded at commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b on 2026-11-29T14:37:42.9716355+00:00 with 0 warnings and 0 errors.
 - Installer packaging at source b5816f19b2c5bfef25020dfefb3400bcfd989c26 completed the root build with 0 warnings and 0 errors, composed the static documentation, and produced the installer outputs.
 - At source f5dba470daea596f3efffba43e97d97e6dc6b341, the application compile succeeded with 0 warnings and 0 errors. The PDF step then stopped because `docs/api/README.md` had no generated `_site/docs/api/README.html`; the installer entrypoint exited 1 before Squirrel packaging, so that source has no installer outputs.
-- The failed restore temporarily removed runtime-specific entries from the two application lockfiles. Those incidental changes were restored to the committed lockfile bytes. The current work adds a locked win-x64 restore, a dedicated Squirrel tools lockfile, and an API category copy in the site composer.
+- At source ab53451680f377f0568505f54eb22784be422522, application compilation and documentation composition succeeded, but the PDF step stopped because the invoked PowerShell host could not resolve `Get-FileHash`. The installer entrypoint exited 1 before PDF or installer outputs.
+- The failed restore temporarily removed runtime-specific entries from the two application lockfiles. Those incidental changes were restored to the committed lockfile bytes. The current work uses a locked win-x64 restore, a dedicated Squirrel tools lockfile, and an API category copy in the site composer.
 - Setup.exe is 64932352 bytes, version 0.2.0, SHA-256 4B35BB699B95627F9A197CE1D261D7200E6B967F8B57D0DC2ED2F8FE2DC7CEA6.
 - RELEASES is 84 bytes, SHA-256 847B0B2E80EA5AFF4788715ADF9F79DCF3E10B999B5F404317F00B28BE9A3095. Its SHA-1 and byte count match the full nupkg.
 - AwsAppDeployer-0.2.0-full.nupkg is 64027137 bytes, SHA-256 DD31609D5E7401BBA7E5E85C6376647883E5A4C9DAC33A1B012D1A02ECA87AB0.
@@ -32,8 +33,8 @@
 
 ## Remaining work
 
-1. Scan and preserve the API-category composer and locked restore changes, then rerun build-installer.bat against the exact next source commit.
-2. Verify the composed API page, complete PDF article inventory, page size, contents links, internal anchors, and Squirrel outputs.
+1. Export and scan the updated public documentation, then preserve the PowerShell hash helper, API-category composer, and locked restore changes.
+2. Rebuild through build-installer.bat against the exact next source commit, then verify the API page, PDF inventory, page size, contents links, internal anchors, and Squirrel outputs.
 3. Integrate the completed task into public main, verify the live documentation and exact homepage setting, and publish the normal release with its assets.
 4. Keep the full feature inventory open and report every unbuilt or unverified item accurately.
 5. Preserve the design-board and built-interface verification gaps. Do not claim visual acceptance from source inspection.

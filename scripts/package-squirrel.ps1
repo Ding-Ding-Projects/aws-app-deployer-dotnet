@@ -5,6 +5,21 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Get-HashHex([string]$FilePath, [string]$Algorithm) {
+    $hasher = switch ($Algorithm.ToUpperInvariant()) {
+        'SHA1' { [Security.Cryptography.SHA1]::Create() }
+        'SHA256' { [Security.Cryptography.SHA256]::Create() }
+        default { throw "Unsupported hash algorithm: $Algorithm" }
+    }
+    $stream = [IO.File]::OpenRead($FilePath)
+    try { return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '') }
+    finally {
+        $stream.Dispose()
+        $hasher.Dispose()
+    }
+}
+
 $root = [IO.Path]::GetFullPath($RepositoryRoot)
 $project = Join-Path $root 'src\AwsAppDeployer\AwsAppDeployer.csproj'
 if ([string]::IsNullOrWhiteSpace($Version)) {
@@ -82,12 +97,12 @@ if ([string]::IsNullOrWhiteSpace($setupVersion) -or -not $setupVersion.StartsWit
 $releaseLines = @(Get-Content -LiteralPath $releasesPath)
 if ($releaseLines.Count -ne 1) { throw 'RELEASES does not contain exactly one full-package entry.' }
 $releaseFields = $releaseLines[0].Trim() -split '\s+'
-$expectedFullSha1 = (Get-FileHash -Algorithm SHA1 -LiteralPath $fullPackagePath).Hash.ToLowerInvariant()
+$expectedFullSha1 = (Get-HashHex $fullPackagePath 'SHA1').ToLowerInvariant()
 if ($releaseFields.Count -ne 3 -or $releaseFields[0] -ne $expectedFullSha1 -or $releaseFields[1] -ne $fullPackageName -or [long]$releaseFields[2] -ne $fullPackageFile.Length) {
     throw 'RELEASES does not match the full package SHA-1, filename, and size.'
 }
-$setupHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $setupPath).Hash
-$releasesHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $releasesPath).Hash
-$fullPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $fullPackagePath).Hash
-$inputPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $package).Hash
+$setupHash = Get-HashHex $setupPath 'SHA256'
+$releasesHash = Get-HashHex $releasesPath 'SHA256'
+$fullPackageHash = Get-HashHex $fullPackagePath 'SHA256'
+$inputPackageHash = Get-HashHex $package 'SHA256'
 Write-Output "Unsigned Squirrel installer verified for version $Version. Setup.exe bytes=$($setupFile.Length) SHA-256=$setupHash; RELEASES bytes=$($releasesFile.Length) SHA-256=$releasesHash; full package bytes=$($fullPackageFile.Length) SHA-256=$fullPackageHash; input package SHA-256=$inputPackageHash."

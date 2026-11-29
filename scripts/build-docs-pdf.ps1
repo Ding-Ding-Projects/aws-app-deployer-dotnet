@@ -6,6 +6,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath($RepositoryRoot).TrimEnd([IO.Path]::DirectorySeparatorChar)
+
+function Get-Sha256Hex([string]$FilePath) {
+    $algorithm = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($FilePath)
+    try { return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '') }
+    finally {
+        $stream.Dispose()
+        $algorithm.Dispose()
+    }
+}
+
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$') { throw "Invalid documentation version: $Version" }
 if ($SourceCommit -notmatch '^[0-9a-fA-F]{40,64}$') { throw 'A full source commit is required for the documentation PDF.' }
 
@@ -269,6 +280,6 @@ $pdfStream = [IO.File]::OpenRead($temporaryPdf)
 try { [void]$pdfStream.Read($signature,0,4) } finally { $pdfStream.Dispose() }
 if ([Text.Encoding]::ASCII.GetString($signature) -ne '%PDF') { throw 'The documentation file does not have a PDF header.' }
 Copy-Item -LiteralPath $temporaryPdf -Destination $finalPdf -Force
-$pdfHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $finalPdf).Hash
+$pdfHash = Get-Sha256Hex $finalPdf
 Write-Output "Documentation PDF created for version $Version and source $SourceCommit. Articles=$pageCount. Prepared wiki pages=$wikiCount. Size=$((Get-Item -LiteralPath $finalPdf).Length) bytes. SHA-256=$pdfHash. Path=output/pdf/AwsAppDeployer-Documentation-$Version.pdf."
 Remove-Item -LiteralPath $resolvedTemp -Recurse -Force
