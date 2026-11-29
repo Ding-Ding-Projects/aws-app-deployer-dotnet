@@ -2,15 +2,16 @@
 
 ## Current source state
 
-- Current implementation candidate: `eafb4b339929c5334726c4a1e8acbfc73e440081`; the current worktree adds an unverified local deployment catalog and Activity view. This lane has not built, tested, captured, committed, or pushed that delta.
+- Current implementation candidate: `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9`. The root `build-installer.bat` run for this source exited 1 during compilation with 21 errors and 0 warnings. The diagnostics identify unresolved `System.IO` types in `src/AwsAppDeployer/Services/DeploymentCatalog.cs`. The current working change adds the missing `using System.IO;` directive; it has not been rebuilt.
+- No PDF or installer outputs were produced for source `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9`. The local deployment catalog and Activity view remain unverified in a built application.
 - The catalog is intended to record only deployments created by the application after service, target-group, and endpoint health checks pass. It stores no AWS credentials. Activity opens the saved endpoint and has a live-health action for the recorded ECS service, target group, and endpoint. Only successful checks update the saved counts and timestamp. Start, stop, restart, update, duplicate, logs, and removal remain unimplemented.
 - The task-specific deployment guide, static documentation article, README, pending wiki source, roadmap, and this handoff have been updated for the catalog behavior and its limits. These documentation changes have not been composed or deployed.
 
 - Public repository: Ding-Ding-Projects/aws-app-deployer-dotnet.
 - Public main and the live documentation source are at 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
 - Task branch: ai/feature/20261129-aws-deployer.
-- The latest committed source is f1d5c47dfc868f3f40543747f16b3daf7f988493. It is pushed to the task branch but has not been integrated into main.
-- The current working tree contains a custom package-project lockfile and locked restore command, plus updated build-status documentation. These changes have not been built together.
+- The current source candidate is `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9`; the latest root installer attempt and its compile failure are recorded below. The candidate is not integrated into public `main`.
+- The latest compile failure was caused by the missing `System.IO` namespace directive in the deployment catalog. The directive is now added locally; this correction has not been rebuilt.
 - The app source includes ECR image publishing, ECS Fargate and Application Load Balancer CloudFormation stack creation, target health polling, Status Hub reporting, build provenance, documentation updates, and the branded top bar.
 - The top bar has a product mark, ECR to ECS Fargate to load-balancer route, live region label, and native caption controls. A local design handoff is in design/topbar-handoff.md.
 - The design-board canvas is unavailable in this development session. The local reference is not a reviewed board and does not prove the built interface.
@@ -22,6 +23,7 @@
 ## Build and packaging state
 
 - Build through build.bat succeeded at commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b on 2026-11-29T14:37:42.9716355+00:00 with 0 warnings and 0 errors.
+- Latest attempt: `build-installer.bat` at source `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9` exited 1 with 21 compiler errors and 0 warnings. Diagnostics identify unresolved `System.IO` types in `DeploymentCatalog.cs`. Compilation stopped before PDF generation or installer packaging, so no PDF or installer outputs were produced for this source. A missing namespace directive has been added locally and is awaiting a new source-bound build.
 - Installer packaging at source b5816f19b2c5bfef25020dfefb3400bcfd989c26 completed the root build with 0 warnings and 0 errors, composed the static documentation, and produced the installer outputs.
 - At source f5dba470daea596f3efffba43e97d97e6dc6b341, the application compile succeeded with 0 warnings and 0 errors. The PDF step then stopped because `docs/api/README.md` had no generated `_site/docs/api/README.html`; the installer entrypoint exited 1 before Squirrel packaging, so that source has no installer outputs.
 - At source ab53451680f377f0568505f54eb22784be422522, application compilation and documentation composition succeeded, but the PDF step stopped because the invoked PowerShell host could not resolve `Get-FileHash`. The installer entrypoint exited 1 before PDF or installer outputs.

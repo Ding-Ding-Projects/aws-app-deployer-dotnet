@@ -2,7 +2,7 @@
 
 ## Core deployment workflow
 
-- [ ] Build and package the current task candidate through the root entrypoints.
+- [ ] Rebuild and package the corrected task candidate through the root entrypoints. `build-installer.bat` for `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9` exited 1 with 21 compiler errors and 0 warnings because `DeploymentCatalog.cs` lacked `using System.IO;`. That directive has been added locally. No PDF or installer outputs were produced for the failed candidate; build the corrected source before claiming package output.
 - [ ] Verify new ECS/Fargate service creation, public load-balancer routing, target health, HTTPS redirect, and rollback using a real deployment.
 - [ ] Add network discovery and preflight for VPCs, Availability Zones, subnet routes, NAT, and ECR endpoints.
 - [ ] Add safe stack update, drift review, recovery, and explicit removal workflows with cost and deletion confirmation.
