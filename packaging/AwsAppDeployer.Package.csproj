@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <PackageId>AwsAppDeployer</PackageId>
+    <Version>0.1.0</Version>
+    <Title>AWS App Deployer</Title>
+    <Authors>Ding-Ding-Projects</Authors>
+    <Description>Desktop tooling for publishing container images and deploying services behind a load balancer.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IsPackable>true</IsPackable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(PublishFolder)\**\*">
+      <Pack>true</Pack>
+      <PackagePath>lib/net10.0-windows7.0/%(RecursiveDir)%(Filename)%(Extension)</PackagePath>
+    </Content>
+  </ItemGroup>
+</Project>

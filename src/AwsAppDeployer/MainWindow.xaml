@@ -1,0 +1,112 @@
+<Window x:Class="AwsAppDeployer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="AWS App Deployer" Height="900" Width="1440" MinHeight="680" MinWidth="1040"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource WorkspaceBackground}">
+    <Window.Resources>
+        <Style TargetType="TextBlock" x:Key="FieldLabel">
+            <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#485262" /><Setter Property="Margin" Value="0,12,0,5" />
+        </Style>
+        <Style TargetType="TextBox" x:Key="FieldInput">
+            <Setter Property="MinHeight" Value="38" /><Setter Property="Padding" Value="10,7" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="Button" x:Key="QuietButton">
+            <Setter Property="Padding" Value="14,8" /><Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="MinHeight" Value="38" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="236" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="#17243A">
+            <DockPanel Margin="18,22,18,18">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="AWS App Deployer" Foreground="White" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+                    <TextBlock Text="Container release workspace" Foreground="#BCC7D8" Margin="0,5,0,26" />
+                    <Button Content="Deploy a service" HorizontalContentAlignment="Left" Padding="14,11" Margin="0,0,0,8" Click="ShowDeploy_Click" />
+                    <Button Content="Activity" HorizontalContentAlignment="Left" Padding="14,11" Margin="0,0,0,8" Click="ShowActivity_Click" />
+                    <Button Content="Settings" HorizontalContentAlignment="Left" Padding="14,11" Margin="0,0,0,8" Click="ShowSettings_Click" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Background="#22334E" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                        <StackPanel><TextBlock Text="Current workspace" Foreground="#BFCBE0" FontSize="11" /><TextBlock x:Name="WorkspaceIdentity" Text="No AWS account checked" Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel>
+                    </Border>
+                    <TextBlock x:Name="BuildStamp" Foreground="#9AA8BC" FontSize="11" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions><RowDefinition Height="76" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="White" BorderBrush="#DFE4EC" BorderThickness="0,0,0,1">
+                <DockPanel Margin="30,0">
+                    <StackPanel VerticalAlignment="Center"><TextBlock x:Name="PageTitle" Text="Deploy a service" FontSize="24" FontWeight="SemiBold" Foreground="#17243A" /><TextBlock x:Name="PageSubtitle" Text="Publish a container image and create a protected ECS service behind a load balancer." Foreground="{StaticResource MutedText}" Margin="0,3,0,0" /></StackPanel>
+                    <Border DockPanel.Dock="Right" Background="#EAF4EF" CornerRadius="16" Padding="12,7" VerticalAlignment="Center"><TextBlock x:Name="StatusPill" Text="Ready" Foreground="#236347" FontWeight="SemiBold" /></Border>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Row="1" Margin="24">
+                <Grid x:Name="DeployView">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="2.15*" /><ColumnDefinition Width="18" /><ColumnDefinition Width="1*" /></Grid.ColumnDefinitions>
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <materialDesign:Card Padding="22" Margin="0,0,0,16"><StackPanel>
+                                <TextBlock Text="1. Choose your AWS account" FontSize="18" FontWeight="SemiBold" Foreground="#17243A" />
+                                <TextBlock Text="Credentials stay in the local AWS profile store. Secret values are never shown or saved by this tool." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,6" />
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0"><TextBlock Text="AWS profile" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="ProfileBox" MinHeight="38" IsEditable="True" IsTextSearchEnabled="True"/></StackPanel>
+                                    <StackPanel Grid.Column="2"><TextBlock Text="Region" Style="{StaticResource FieldLabel}"/><TextBox x:Name="RegionBox" Text="us-east-1" Style="{StaticResource FieldInput}"/></StackPanel>
+                                    <Button Grid.Column="4" Content="Verify access" VerticalAlignment="Bottom" Style="{StaticResource QuietButton}" Click="VerifyAccess_Click" />
+                                </Grid>
+                            </StackPanel></materialDesign:Card>
+                            <materialDesign:Card Padding="22" Margin="0,0,0,16"><StackPanel>
+                                <TextBlock Text="2. Publish a container image" FontSize="18" FontWeight="SemiBold" Foreground="#17243A" />
+                                <TextBlock Text="Build from a local Dockerfile, or copy an image your Docker engine can already pull, into a private ECR repository." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,6" />
+                                <TextBlock Text="Local build folder (optional)" Style="{StaticResource FieldLabel}" />
+                                <DockPanel><Button DockPanel.Dock="Right" Content="Browse" Style="{StaticResource QuietButton}" Click="BrowseBuildContext_Click"/><TextBox x:Name="BuildContextBox" Style="{StaticResource FieldInput}" ToolTip="Select a folder containing Dockerfile to build locally."/></DockPanel>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="0.7*"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0"><TextBlock Text="Existing image reference" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SourceImageBox" Style="{StaticResource FieldInput}" ToolTip="Used when no local build folder is selected."/></StackPanel>
+                                    <StackPanel Grid.Column="2"><TextBlock Text="ECR repository" Style="{StaticResource FieldLabel}"/><TextBox x:Name="RepositoryBox" Text="my-service" Style="{StaticResource FieldInput}"/></StackPanel>
+                                    <StackPanel Grid.Column="4"><TextBlock Text="Image tag" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ImageTagBox" Text="v1" Style="{StaticResource FieldInput}"/></StackPanel>
+                                </Grid>
+                                <Button Content="Build and publish to ECR" HorizontalAlignment="Right" Margin="0,16,0,0" Click="PublishImage_Click" />
+                            </StackPanel></materialDesign:Card>
+                            <materialDesign:Card Padding="22"><StackPanel>
+                                <TextBlock Text="3. Configure the service" FontSize="18" FontWeight="SemiBold" Foreground="#17243A" />
+                                <TextBlock Text="The load balancer is public. Fargate tasks stay in private subnets and accept traffic only from that load balancer." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,6" />
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="0.65*"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0"><TextBlock Text="Service name" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ProjectNameBox" Text="my-service" Style="{StaticResource FieldInput}"/></StackPanel>
+                                    <StackPanel Grid.Column="2"><TextBlock Text="VPC ID" Style="{StaticResource FieldLabel}"/><TextBox x:Name="VpcBox" Style="{StaticResource FieldInput}"/></StackPanel>
+                                    <StackPanel Grid.Column="4"><TextBlock Text="Container port" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ContainerPortBox" Text="8080" Style="{StaticResource FieldInput}"/></StackPanel>
+                                </Grid>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0"><TextBlock Text="Public subnets for the load balancer" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PublicSubnetsBox" MinHeight="58" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="10,7" ToolTip="Comma-separated subnet IDs from separate Availability Zones."/></StackPanel>
+                                    <StackPanel Grid.Column="2"><TextBlock Text="Private subnets for Fargate" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PrivateSubnetsBox" MinHeight="58" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="10,7" ToolTip="Comma-separated private subnet IDs in the same VPC, with NAT or ECR VPC endpoint access."/></StackPanel>
+                                    <StackPanel Grid.Column="4"><TextBlock Text="Health check path" Style="{StaticResource FieldLabel}"/><TextBox x:Name="HealthPathBox" Text="/health" Style="{StaticResource FieldInput}"/><TextBlock Text="ACM certificate ARN (optional)" Style="{StaticResource FieldLabel}"/><TextBox x:Name="CertificateBox" MinHeight="38" Padding="10,7"/></StackPanel>
+                                </Grid>
+                                <Border Background="#FFF5E2" CornerRadius="8" Padding="12" Margin="0,16,0,0"><TextBlock Text="Private task subnets need outbound access through NAT or ECR VPC endpoints to pull images and write logs. Without a certificate, the load balancer serves HTTP. Add an ACM certificate for HTTPS and automatic HTTP redirect." TextWrapping="Wrap" Foreground="#634B1A" /></Border>
+                                <Button x:Name="DeployButton" Content="Review deployment" HorizontalAlignment="Right" Margin="0,16,0,0" Click="ReviewDeployment_Click" />
+                            </StackPanel></materialDesign:Card>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Column="2">
+                        <materialDesign:Card Padding="20" Margin="0,0,0,16"><StackPanel>
+                            <TextBlock Text="Deployment plan" FontSize="18" FontWeight="SemiBold" Foreground="#17243A" />
+                            <TextBlock Text="The service stays in a dedicated CloudFormation stack. New stack creation is supported; updates and removal are not enabled yet." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,12" />
+                            <TextBlock Text="Image to deploy" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ImageUriBox" Style="{StaticResource FieldInput}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="55" VerticalContentAlignment="Top"/>
+                            <TextBlock Text="Created resources" Style="{StaticResource FieldLabel}"/><TextBlock Text="ECR repository, ECS cluster and service, Fargate task definition, public application load balancer, security groups, execution role, and CloudWatch log group." TextWrapping="Wrap" Foreground="#485262" />
+                            <TextBlock Text="Protection" Style="{StaticResource FieldLabel}"/><TextBlock Text="Tasks use private subnets. The stack has termination protection. No cloud resource is created until the final review is confirmed." TextWrapping="Wrap" Foreground="#485262" />
+                        </StackPanel></materialDesign:Card>
+                        <materialDesign:Card Padding="20" VerticalAlignment="Stretch"><DockPanel>
+                            <StackPanel DockPanel.Dock="Top"><TextBlock Text="Live operation" FontSize="18" FontWeight="SemiBold" Foreground="#17243A"/><TextBlock x:Name="OperationState" Text="Ready for account verification." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,12"/></StackPanel>
+                            <Button DockPanel.Dock="Bottom" x:Name="CancelButton" Content="Cancel current operation" HorizontalAlignment="Right" Margin="0,12,0,0" IsEnabled="False" Click="CancelOperation_Click"/>
+                            <TextBox x:Name="OperationLog" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" FontFamily="Consolas" FontSize="12" Padding="10" MinHeight="220"/>
+                        </DockPanel></materialDesign:Card>
+                    </StackPanel>
+                </Grid>
+                <Grid x:Name="ActivityView" Visibility="Collapsed"><materialDesign:Card Padding="24" VerticalAlignment="Top"><StackPanel><TextBlock Text="Recent activity" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="This initial release shows the live operation log on the deployment workspace. Deployment history, instance inventory, update, duplicate, and safe removal workflows remain in the completeness tracker." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,10,0,0"/></StackPanel></materialDesign:Card></Grid>
+                <Grid x:Name="SettingsView" Visibility="Collapsed"><materialDesign:Card Padding="24" VerticalAlignment="Top"><StackPanel><TextBlock Text="Settings" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="AWS credentials are read from the local profile chain and are never copied into application settings. Display preferences, language modes, profile and save-folder choice, personalization, and the broader settings inventory are still in progress." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,10,0,0"/></StackPanel></materialDesign:Card></Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

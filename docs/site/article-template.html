@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Task guide for AWS App Deployer.">
+  <title>@@TITLE@@ | AWS App Deployer Documentation</title>
+  <link rel="stylesheet" href="@@PREFIX@@site.css">
+  <script src="@@PREFIX@@article.js" defer></script>
+</head>
+<body data-worker="@@PREFIX@@regex-worker.js">
+  <a class="skip-link" href="#article">Skip to article</a>
+  <header class="topbar">
+    <a class="brand" href="@@PREFIX@@index.html"><span class="brand-mark" aria-hidden="true">A</span><span>AWS App Deployer</span></a>
+    <label class="search-wrap" for="articleSearch"><span class="sr-only">Search this article</span><input id="articleSearch" type="search" placeholder="Search this article"><button id="openArticleRegex" class="icon-button" type="button" aria-haspopup="dialog">.*</button></label>
+    <div class="toolbar"><label class="sr-only" for="articleLanguage">Display language</label><select id="articleLanguage"><option value="en">English</option><option value="yue">香港粵語</option><option value="both">English + 粵語</option></select><button id="articleTheme" class="icon-button" type="button" aria-label="Switch color theme">◐</button></div>
+  </header>
+  <main id="article" tabindex="-1">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="@@PREFIX@@index.html">Task guides</a><span aria-hidden="true">/</span><span>@@TITLE@@</span></nav>
+    <article class="article">@@CONTENT@@</article>
+    <footer class="site-footer"><a href="@@PREFIX@@index.html#docs/feature-status">Feature coverage</a><span> · </span><a href="https://github.com/Ding-Ding-Projects/aws-app-deployer-dotnet">Source repository</a></footer>
+  </main>
+  <dialog id="articleRegex" aria-labelledby="articleRegexTitle">
+    <form method="dialog" class="dialog-head"><div><p class="eyebrow">SEARCH TOOL</p><h2 id="articleRegexTitle">Regular expression builder</h2></div><button class="icon-button" value="close" aria-label="Close builder">×</button></form>
+    <div class="regex-grid"><label>Pattern<input id="articlePattern" type="text" maxlength="256"></label><label>Flags<input id="articleFlags" type="text" value="i" maxlength="6"></label></div>
+    <p class="small-note">Evaluation runs in a worker and stops after 150 ms. Pattern length is limited to 256 characters.</p>
+    <label>Sample text<textarea id="articleSample" rows="4">@@TITLE@@</textarea></label>
+    <div id="articleRegexResult" class="inline-result" role="status">Enter a pattern to check it.</div>
+    <div class="dialog-actions"><button id="useArticleRegex" type="button">Use in article search</button><button id="closeArticleRegex" class="secondary-button" type="button">Close</button></div>
+  </dialog>
+</body>
+</html>

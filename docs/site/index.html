@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Task guides for publishing container images to Amazon ECR and deploying ECS services behind an Application Load Balancer.">
+  <title>AWS App Deployer Documentation</title>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to documentation</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>AWS App Deployer</span></div>
+    <label class="search-wrap" for="searchInput">
+      <span class="sr-only">Search documentation</span>
+      <input id="searchInput" type="search" placeholder="Search guides, setup, networking..." autocomplete="off">
+      <button id="regexOpen" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="regexDialog" title="Open the regular expression builder">.*</button>
+    </label>
+    <div class="toolbar">
+      <label class="sr-only" for="languageSelect">Display language</label>
+      <select id="languageSelect" aria-label="Display language"><option value="en">English</option><option value="yue">香港粵語</option><option value="both">English + 粵語</option></select>
+      <button id="themeToggle" class="icon-button" type="button" aria-label="Switch color theme">◐</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Documentation navigation">
+      <p class="nav-heading" data-en="START HERE" data-yue="由這裡開始">START HERE</p>
+      <a class="nav-link" href="#home" data-en="Task guides" data-yue="工作指南">Task guides</a>
+      <p class="nav-heading" data-en="DEPLOYMENT" data-yue="部署">DEPLOYMENT</p>
+      <a class="nav-link" href="#docs/ecr-publishing" data-en="Publish an image" data-yue="發佈映像">Publish an image</a>
+      <a class="nav-link" href="#docs/load-balanced-service" data-en="Create a service" data-yue="建立服務">Create a service</a>
+      <p class="nav-heading" data-en="SECURITY" data-yue="安全">SECURITY</p>
+      <a class="nav-link" href="#docs/aws-authentication" data-en="AWS profiles" data-yue="AWS 設定檔">AWS profiles</a>
+      <a class="nav-link" href="#docs/networking" data-en="Networking" data-yue="網絡設定">Networking</a>
+      <a class="nav-link" href="#docs/costs-and-lifecycle" data-en="Costs and lifecycle" data-yue="費用與生命週期">Costs and lifecycle</a>
+      <p class="nav-heading" data-en="REFERENCE" data-yue="參考資料">REFERENCE</p>
+      <a class="nav-link" href="#docs/feature-status" data-en="Feature coverage" data-yue="功能進度">Feature coverage</a>
+      <a class="nav-link" href="#wiki/overview" data-en="Wiki: overview" data-yue="維基：概覽">Wiki: overview</a>
+      <a class="nav-link" href="#wiki/image-publishing" data-en="Wiki: image publishing" data-yue="維基：發佈映像">Wiki: image publishing</a>
+      <a class="nav-link" href="#wiki/service-deployment" data-en="Wiki: deployment" data-yue="維基：部署">Wiki: deployment</a>
+      <a class="nav-link" href="#wiki/security-and-recovery" data-en="Wiki: security" data-yue="維基：安全">Wiki: security</a>
+      <div class="sidebar-foot"><span class="status-dot"></span><span>Static documentation, no AWS connection</span></div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="#home">Documentation</a><span aria-hidden="true">/</span><span id="breadcrumbCurrent">Task guides</span></nav>
+      <div id="articleRoot" aria-live="polite"></div>
+      <footer class="site-footer"><p>The examples do not contact AWS. Verify service health in AWS before sharing an endpoint.</p><a href="https://github.com/Ding-Ding-Projects/aws-app-deployer-dotnet">Open the source repository</a></footer>
+    </main>
+    <aside class="right-rail" aria-label="On this page">
+      <div class="rail-card"><p class="nav-heading">ON THIS PAGE</p><nav id="onThisPage"></nav></div>
+      <div class="rail-card progress-card"><p class="nav-heading">YOUR READING</p><p id="progressText">0 of 5 guides marked read</p><div class="progress-track"><span id="progressBar"></span></div><p class="small-note">Reading progress is saved in this browser only.</p><button id="resetProgress" class="text-button" type="button">Reset progress</button></div>
+    </aside>
+  </div>
+
+  <dialog id="regexDialog" aria-labelledby="regexTitle">
+    <form method="dialog" class="dialog-head"><div><p class="eyebrow">SEARCH TOOL</p><h2 id="regexTitle">Regular expression builder</h2></div><button class="icon-button" value="close" aria-label="Close builder">×</button></form>
+    <div class="regex-grid">
+      <label>Pattern<input id="regexPattern" type="text" placeholder="e.g. (ECR|Fargate)"></label>
+      <label>Flags<input id="regexFlags" type="text" value="gi" maxlength="6" aria-describedby="regexHelp"></label>
+    </div>
+    <p id="regexHelp" class="small-note">The pattern is applied to the current article text. Execution is local and limited to the current page.</p>
+    <label>Sample text<textarea id="regexSample" rows="4">Publish an image to ECR. Deploy an ECS Fargate service.</textarea></label>
+    <div id="regexResult" class="inline-result" role="status">Enter a pattern to check it.</div>
+    <div class="dialog-actions"><button id="applyRegex" type="button">Use in documentation search</button><button class="secondary-button" id="closeRegex" type="button">Close</button></div>
+  </dialog>
+
+  <template id="homeTemplate">
+    <article class="article">
+      <p class="eyebrow">TASK-LED DOCUMENTATION</p>
+      <h1 data-en="Get a container service ready" data-yue="準備容器服務">Get a container service ready</h1>
+      <p class="lede" data-en="Follow the real publishing path: verify account access, publish an image to ECR, review the network and cost plan, then create a new ECS service behind a load balancer." data-yue="按實際流程操作：確認帳戶權限、將映像發佈至 ECR、檢查網絡及費用計劃，再建立置於負載平衡器後方的 ECS 服務。">Follow the real publishing path: verify account access, publish an image to ECR, review the network and cost plan, then create a new ECS service behind a load balancer.</p>
+      <div class="callout info"><strong>Examples are illustrative</strong><span>No AWS resources have been created in this development session. The examples do not execute against AWS.</span></div>
+      <section class="task-grid" aria-label="Recommended tasks">
+        <a class="task-card" href="#docs/ecr-publishing"><span class="step">01</span><h2>Publish a container image</h2><p>Build a local Dockerfile or copy an image Docker can pull into ECR.</p><span class="card-action">Open guide <b aria-hidden="true">→</b></span></a>
+        <a class="task-card" href="#docs/load-balanced-service"><span class="step">02</span><h2>Create a load-balanced service</h2><p>Use public subnets for the load balancer and private subnets for tasks.</p><span class="card-action">Open guide <b aria-hidden="true">→</b></span></a>
+        <a class="task-card" href="#docs/aws-authentication"><span class="step">03</span><h2>Verify credentials safely</h2><p>Use named profiles and short-lived ECR authorization.</p><span class="card-action">Open guide <b aria-hidden="true">→</b></span></a>
+      </section>
+      <section><h2>What the current build does</h2><ul><li>Verifies the selected AWS identity.</li><li>Builds or pulls a container image, then pushes it to a private ECR repository.</li><li>Creates a new protected CloudFormation stack for ECS Fargate behind an Application Load Balancer.</li></ul></section>
+      <div class="callout warning"><strong>Not verified against a live account</strong><span>No AWS resources have been created from this development session. Target-group health, endpoint response, deployment rollback, and billable-resource totals still need real verification.</span></div>
+      <section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="home"> Mark this guide as read</label></section>
+    </article>
+  </template>
+
+  <template id="ecrTemplate">
+    <article class="article">
+      <p class="eyebrow">DEPLOYMENT / IMAGE PUBLISHING</p><h1>Publish a local build or existing image to ECR</h1>
+      <p class="lede">Use a Dockerfile folder or an image reference that the local Docker engine can pull. The destination repository uses immutable tags.</p>
+      <nav class="article-toc"><a href="#ecr-prerequisites">Before you start</a><a href="#ecr-steps">Steps</a><a href="#ecr-security">Credential handling</a><a href="#ecr-limits">Current limits</a></nav>
+      <section id="ecr-prerequisites"><h2>Before you start</h2><p>Docker Desktop must be installed and its engine running. Choose a named AWS profile with permission to create or inspect the ECR repository and upload an image. For IAM Identity Center, sign in before continuing:</p><pre><code>aws sso login --profile &lt;profile&gt;</code></pre></section>
+      <section id="ecr-steps"><h2>Steps</h2><ol><li>Select the profile and region, then verify account identity.</li><li>Choose a local folder containing a <code>Dockerfile</code>, or enter an existing image reference.</li><li>Choose a repository name and new tag.</li><li>Select <strong>Build and publish to ECR</strong>, then watch the live operation log.</li></ol><p>When the repository does not exist, the application creates it with immutable image tags, scan-on-push, and AES-256 encryption. Reusing an immutable tag is refused.</p></section>
+      <section id="ecr-security"><h2>Credential handling</h2><p>AWS profile credentials are resolved locally by the AWS SDK. ECR returns a short-lived registry credential. The application sends the password to <code>docker login --password-stdin</code>; it is not placed in command arguments or the application log.</p></section>
+      <section id="ecr-limits"><h2>Current limits</h2><p>The source build has not been exercised against a real Docker daemon or AWS account. Multi-platform manifest preservation, cross-account registries, and OCI artifacts are not verified. Image pushes can incur registry-storage and network-transfer costs.</p></section>
+      <section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="ecr"> Mark this guide as read</label></section>
+    </article>
+  </template>
+
+  <template id="serviceTemplate">
+    <article class="article">
+      <p class="eyebrow">DEPLOYMENT / ECS SERVICE</p><h1>Create a load-balanced ECS service</h1>
+      <p class="lede">The current template creates a public Application Load Balancer and puts Fargate tasks in private subnets.</p>
+      <section><h2>Prepare the VPC</h2><ul><li>Choose one VPC.</li><li>Provide at least two public subnets in separate Availability Zones for the load balancer.</li><li>Provide at least two different private subnets for the Fargate tasks.</li><li>Provide NAT egress or the required ECR and CloudWatch Logs endpoints for private tasks.</li></ul></section>
+      <section><h2>Review the resources</h2><p>The CloudFormation stack creates an ECS cluster, a Fargate task definition and service, an execution role, a log group, an Application Load Balancer, listener, target group, and security groups. The task security group accepts the container port only from the load balancer security group. Termination protection is enabled.</p></section>
+      <section><h2>Choose HTTP or HTTPS</h2><p>Without a certificate ARN, the endpoint is HTTP. A valid ACM certificate in the selected region enables HTTPS and an HTTP redirect.</p></section>
+      <section><h2>Know the cancellation limit</h2><p>Cancellation stops local polling. If stack creation was already submitted, CloudFormation may continue. Inspect the AWS stack before retrying. Existing stacks cannot yet be updated, adopted, or removed by this build.</p></section>
+      <div class="callout warning"><strong>Creation has a cost</strong><span>Charges may apply for the load balancer, running tasks, ECR storage, logs, and network egress. The confirmation step lists resource categories but does not estimate a price.</span></div>
+      <section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="service"> Mark this guide as read</label></section>
+    </article>
+  </template>
+
+  <template id="authTemplate"><article class="article"><p class="eyebrow">SECURITY / AWS IDENTITY</p><h1>Use a named AWS profile</h1><p class="lede">The application reads local AWS profiles through the AWS SDK credential chain and does not ask for raw access keys.</p><section><h2>IAM Identity Center</h2><p>Complete browser sign-in from a terminal before starting the image or stack operation:</p><pre><code>aws sso login --profile &lt;profile&gt;</code></pre><p>The application requires the AWS SDK SSO and SSO OIDC components to resolve this profile.</p></section><section><h2>Permissions</h2><p>Use the least-privileged profile that can create or push to ECR and submit CloudFormation stacks. The current stack template creates an IAM task execution role and passes it to ECS.</p></section><section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="auth"> Mark this guide as read</label></section></article></template>
+  <template id="networkTemplate"><article class="article"><p class="eyebrow">SECURITY / NETWORKING</p><h1>Keep tasks behind the load balancer</h1><p class="lede">The load balancer is internet-facing. ECS tasks use private subnets with public IP assignment disabled.</p><section><h2>Network boundary</h2><p>The load balancer security group accepts public HTTP and HTTPS. The task security group accepts the configured application port from the load balancer security group only.</p></section><section><h2>Private subnet egress</h2><p>Private tasks need NAT egress or ECR and CloudWatch Logs VPC endpoints. The application currently accepts subnet IDs but does not inspect route tables, VPC membership, Availability Zones, or endpoint status before stack submission.</p></section><section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="network"> Mark this guide as read</label></section></article></template>
+  <template id="costTemplate"><article class="article"><p class="eyebrow">SECURITY / COSTS</p><h1>Understand stack costs and limits</h1><p class="lede">Creating a stack can incur load balancer, Fargate, registry, logging, and network-transfer charges.</p><section><h2>Protection</h2><p>New stacks have CloudFormation termination protection. This initial build refuses existing stack names and does not update or delete resources.</p></section><section><h2>Verify health separately</h2><p><code>CREATE_COMPLETE</code> means CloudFormation finished creating resources. It does not prove application responses or target-group health. Confirm those separately in AWS before sharing an endpoint.</p></section><section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="cost"> Mark this guide as read</label></section></article></template>
+  <template id="featuresTemplate"><article class="article"><p class="eyebrow">PROJECT STATUS</p><h1>Required feature coverage</h1><p class="lede">This project still owes the full application, documentation, and repository feature inventory. Work is not complete while an applicable item remains partial or unverified.</p><p><a href="docs/completeness/feature-status.html">Open the complete feature-status record</a></p></article></template>
+  <template id="wikiOverviewTemplate"><article class="article"><p class="eyebrow">WIKI / OVERVIEW</p><h1>AWS App Deployer overview</h1><p>AWS App Deployer publishes container images to private ECR repositories and creates an ECS Fargate service behind an Application Load Balancer. It currently supports new CloudFormation stacks only. No live deployment has been verified.</p></article></template>
+  <template id="wikiImageTemplate"><article class="article"><p class="eyebrow">WIKI / IMAGE PUBLISHING</p><h1>Image publishing</h1><p>Choose a local Dockerfile folder or an existing image that Docker can pull. The application uses short-lived ECR authorization through standard input, then pushes an immutable tag. Cross-account and multi-platform image behavior remain unverified.</p></article></template>
+  <template id="wikiDeployTemplate"><article class="article"><p class="eyebrow">WIKI / SERVICE DEPLOYMENT</p><h1>Service deployment</h1><p>The template places the Application Load Balancer in public subnets and Fargate tasks in private subnets. Provide the VPC, subnet IDs, container port, health-check path, and optional regional ACM certificate. Private subnets need NAT or ECR and CloudWatch Logs endpoints.</p></article></template>
+  <template id="wikiSecurityTemplate"><article class="article"><p class="eyebrow">WIKI / SECURITY</p><h1>Security and recovery</h1><p>AWS profile credentials remain local. CloudFormation can continue after desktop cancellation when creation has been submitted. Check stack status before retrying, then verify target-group health and application responses before sharing the endpoint. Stack update and removal are not implemented.</p></article></template>
+</body>
+</html>

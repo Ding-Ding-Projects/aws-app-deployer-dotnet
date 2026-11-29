@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+artifacts/
+_site/
+docs/site/vendor/
+*.user
+*.suo
+*.log

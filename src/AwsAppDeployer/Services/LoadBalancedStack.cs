@@ -1,0 +1,110 @@
+using Amazon.CloudFormation;
+using Amazon.CloudFormation.Model;
+using AwsAppDeployer.Models;
+
+namespace AwsAppDeployer.Services;
+
+public sealed class LoadBalancedStack
+{
+    public string BuildTemplate() => Template;
+
+    public async Task<string> CreateAsync(
+        AwsSession session,
+        DeploymentPlan plan,
+        Action<string> output,
+        CancellationToken cancellationToken)
+    {
+        plan.ValidateForDeployment();
+        using var cloudFormation = session.CreateCloudFormationClient();
+        output("Creating a new CloudFormation stack with termination protection enabled.");
+        try
+        {
+            await cloudFormation.CreateStackAsync(new CreateStackRequest
+            {
+                StackName = plan.StackName,
+                TemplateBody = Template,
+                Capabilities = ["CAPABILITY_IAM"],
+                EnableTerminationProtection = true,
+                OnFailure = "ROLLBACK",
+                Parameters =
+                [
+                    new Parameter { ParameterKey = "ProjectName", ParameterValue = plan.ProjectName },
+                    new Parameter { ParameterKey = "ImageUri", ParameterValue = plan.ImageUri },
+                    new Parameter { ParameterKey = "ContainerPort", ParameterValue = plan.ContainerPort.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                    new Parameter { ParameterKey = "HealthCheckPath", ParameterValue = plan.HealthCheckPath },
+                    new Parameter { ParameterKey = "VpcId", ParameterValue = plan.VpcId },
+                    new Parameter { ParameterKey = "PublicSubnetIds", ParameterValue = string.Join(',', plan.PublicSubnetIds) },
+                    new Parameter { ParameterKey = "PrivateSubnetIds", ParameterValue = string.Join(',', plan.PrivateSubnetIds) },
+                    new Parameter { ParameterKey = "TlsCertificateArn", ParameterValue = plan.TlsCertificateArn }
+                ],
+                Tags = [new Tag { Key = "ManagedBy", Value = "AwsAppDeployer" }, new Tag { Key = "Project", Value = plan.ProjectName }]
+            }, cancellationToken);
+        }
+        catch (AmazonCloudFormationException exception) when (exception.ErrorCode == "AlreadyExistsException")
+        {
+            throw new System.InvalidOperationException($"Stack '{plan.StackName}' already exists. Updating or removing existing stacks is not enabled in this initial release.", exception);
+        }
+
+        var started = DateTimeOffset.UtcNow;
+        while (DateTimeOffset.UtcNow - started < TimeSpan.FromMinutes(90))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await Task.Delay(TimeSpan.FromSeconds(15), cancellationToken);
+            var response = await cloudFormation.DescribeStacksAsync(new DescribeStacksRequest { StackName = plan.StackName }, cancellationToken);
+            var stack = response.Stacks.SingleOrDefault()
+                ?? throw new System.InvalidOperationException("CloudFormation no longer returned the stack being monitored.");
+            var state = stack.StackStatus?.Value ?? "UNKNOWN";
+            output($"Stack state: {state}{(string.IsNullOrWhiteSpace(stack.StackStatusReason) ? string.Empty : $". {stack.StackStatusReason}")}");
+
+            if (state == "CREATE_COMPLETE")
+            {
+                var outputUrl = stack.Outputs.SingleOrDefault(item => item.OutputKey == "ServiceUrl")?.OutputValue;
+                return outputUrl ?? throw new System.InvalidOperationException("CloudFormation completed without the expected service URL output.");
+            }
+
+            if (state.EndsWith("_FAILED", StringComparison.Ordinal) || state == "ROLLBACK_COMPLETE")
+                throw new System.InvalidOperationException($"CloudFormation ended in {state}. Review the stack events in the AWS console; the application did not report a working service.");
+        }
+
+        throw new TimeoutException("CloudFormation has not reached a terminal state after 90 minutes. The stack may still be running; inspect it before starting another deployment.");
+    }
+
+    private const string Template = """
+    {
+      "AWSTemplateFormatVersion": "2010-09-09",
+      "Description": "Creates an ECS Fargate service in private subnets behind an internet-facing Application Load Balancer.",
+      "Parameters": {
+        "ProjectName": { "Type": "String", "AllowedPattern": "^[a-z][a-z0-9-]{1,23}$" },
+        "ImageUri": { "Type": "String", "MinLength": 1 },
+        "ContainerPort": { "Type": "Number", "MinValue": 1, "MaxValue": 65535 },
+        "HealthCheckPath": { "Type": "String", "Default": "/", "AllowedPattern": "^/.*$" },
+        "VpcId": { "Type": "AWS::EC2::VPC::Id" },
+        "PublicSubnetIds": { "Type": "List<AWS::EC2::Subnet::Id>" },
+        "PrivateSubnetIds": { "Type": "List<AWS::EC2::Subnet::Id>" },
+        "TlsCertificateArn": { "Type": "String", "Default": "" }
+      },
+      "Conditions": {
+        "HasCertificate": { "Fn::Not": [ { "Fn::Equals": [ { "Ref": "TlsCertificateArn" }, "" ] } ] }
+      },
+      "Resources": {
+        "Cluster": { "Type": "AWS::ECS::Cluster", "Properties": { "ClusterName": { "Fn::Sub": "${ProjectName}-cluster" }, "ClusterSettings": [ { "Name": "containerInsights", "Value": "enabled" } ] } },
+        "LogGroup": { "Type": "AWS::Logs::LogGroup", "Properties": { "LogGroupName": { "Fn::Sub": "/ecs/${ProjectName}" }, "RetentionInDays": 30 } },
+        "ExecutionRole": { "Type": "AWS::IAM::Role", "Properties": { "AssumeRolePolicyDocument": { "Version": "2012-10-17", "Statement": [ { "Effect": "Allow", "Principal": { "Service": [ "ecs-tasks.amazonaws.com" ] }, "Action": [ "sts:AssumeRole" ] } ] }, "ManagedPolicyArns": [ "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy" ] } },
+        "LoadBalancerSecurityGroup": { "Type": "AWS::EC2::SecurityGroup", "Properties": { "GroupDescription": "Public HTTP and HTTPS access to the application load balancer", "VpcId": { "Ref": "VpcId" }, "SecurityGroupIngress": [ { "IpProtocol": "tcp", "FromPort": 80, "ToPort": 80, "CidrIp": "0.0.0.0/0" }, { "IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "CidrIp": "0.0.0.0/0" } ], "SecurityGroupEgress": [ { "IpProtocol": "-1", "CidrIp": "0.0.0.0/0" } ] } },
+        "TaskSecurityGroup": { "Type": "AWS::EC2::SecurityGroup", "Properties": { "GroupDescription": "Only the load balancer can reach the application task", "VpcId": { "Ref": "VpcId" }, "SecurityGroupIngress": [ { "IpProtocol": "tcp", "FromPort": { "Ref": "ContainerPort" }, "ToPort": { "Ref": "ContainerPort" }, "SourceSecurityGroupId": { "Fn::GetAtt": [ "LoadBalancerSecurityGroup", "GroupId" ] } } ], "SecurityGroupEgress": [ { "IpProtocol": "-1", "CidrIp": "0.0.0.0/0" } ] } },
+        "LoadBalancer": { "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer", "Properties": { "Name": { "Fn::Sub": "${ProjectName}-alb" }, "Scheme": "internet-facing", "Type": "application", "Subnets": { "Ref": "PublicSubnetIds" }, "SecurityGroups": [ { "Fn::GetAtt": [ "LoadBalancerSecurityGroup", "GroupId" ] } ] } },
+        "TargetGroup": { "Type": "AWS::ElasticLoadBalancingV2::TargetGroup", "Properties": { "Name": { "Fn::Sub": "${ProjectName}-targets" }, "VpcId": { "Ref": "VpcId" }, "Port": { "Ref": "ContainerPort" }, "Protocol": "HTTP", "TargetType": "ip", "HealthCheckEnabled": true, "HealthCheckProtocol": "HTTP", "HealthCheckPath": { "Ref": "HealthCheckPath" }, "Matcher": { "HttpCode": "200-399" }, "HealthyThresholdCount": 2, "UnhealthyThresholdCount": 4 } },
+        "HttpListener": { "Type": "AWS::ElasticLoadBalancingV2::Listener", "Properties": { "LoadBalancerArn": { "Ref": "LoadBalancer" }, "Port": 80, "Protocol": "HTTP", "DefaultActions": { "Fn::If": [ "HasCertificate", [ { "Type": "redirect", "RedirectConfig": { "Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301" } } ], [ { "Type": "forward", "TargetGroupArn": { "Ref": "TargetGroup" } } ] ] } } },
+        "HttpsListener": { "Condition": "HasCertificate", "Type": "AWS::ElasticLoadBalancingV2::Listener", "Properties": { "LoadBalancerArn": { "Ref": "LoadBalancer" }, "Port": 443, "Protocol": "HTTPS", "Certificates": [ { "CertificateArn": { "Ref": "TlsCertificateArn" } } ], "DefaultActions": [ { "Type": "forward", "TargetGroupArn": { "Ref": "TargetGroup" } } ] } },
+        "TaskDefinition": { "Type": "AWS::ECS::TaskDefinition", "Properties": { "Family": { "Fn::Sub": "${ProjectName}-task" }, "Cpu": "256", "Memory": "512", "NetworkMode": "awsvpc", "RequiresCompatibilities": [ "FARGATE" ], "ExecutionRoleArn": { "Fn::GetAtt": [ "ExecutionRole", "Arn" ] }, "ContainerDefinitions": [ { "Name": { "Ref": "ProjectName" }, "Image": { "Ref": "ImageUri" }, "Essential": true, "PortMappings": [ { "ContainerPort": { "Ref": "ContainerPort" }, "Protocol": "tcp" } ], "LogConfiguration": { "LogDriver": "awslogs", "Options": { "awslogs-group": { "Ref": "LogGroup" }, "awslogs-region": { "Ref": "AWS::Region" }, "awslogs-stream-prefix": "app" } } } ] } },
+        "Service": { "Type": "AWS::ECS::Service", "DependsOn": [ "HttpListener" ], "Properties": { "ServiceName": { "Fn::Sub": "${ProjectName}-service" }, "Cluster": { "Ref": "Cluster" }, "LaunchType": "FARGATE", "DesiredCount": 1, "TaskDefinition": { "Ref": "TaskDefinition" }, "DeploymentConfiguration": { "MinimumHealthyPercent": 100, "MaximumPercent": 200, "DeploymentCircuitBreaker": { "Enable": true, "Rollback": true } }, "NetworkConfiguration": { "AwsvpcConfiguration": { "AssignPublicIp": "DISABLED", "Subnets": { "Ref": "PrivateSubnetIds" }, "SecurityGroups": [ { "Fn::GetAtt": [ "TaskSecurityGroup", "GroupId" ] } ] } }, "LoadBalancers": [ { "ContainerName": { "Ref": "ProjectName" }, "ContainerPort": { "Ref": "ContainerPort" }, "TargetGroupArn": { "Ref": "TargetGroup" } } ] } }
+      },
+      "Outputs": {
+        "LoadBalancerDnsName": { "Value": { "Fn::GetAtt": [ "LoadBalancer", "DNSName" ] } },
+        "ServiceUrl": { "Value": { "Fn::If": [ "HasCertificate", { "Fn::Sub": "https://${LoadBalancer.DNSName}" }, { "Fn::Sub": "http://${LoadBalancer.DNSName}" } ] } },
+        "EcsClusterName": { "Value": { "Ref": "Cluster" } },
+        "EcsServiceName": { "Value": { "Fn::GetAtt": [ "Service", "Name" ] } }
+      }
+    }
+    """;
+}
