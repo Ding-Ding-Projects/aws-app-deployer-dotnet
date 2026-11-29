@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** the source implements ECR image publishing and new ECS/Fargate stack creation behind an Application Load Balancer. The current candidate adds ECS service, target-group, and application health polling, a deployment-specific custom title bar, build provenance metadata, and a Status Hub client. The separate Status Hub client project builds, but the WPF compile then stopped with 8 duplicate assembly-attribute errors after the client project was added. The current source excludes nested client build output from the WPF compile; that correction has not been rebuilt. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
+**Development status:** the source implements ECR image publishing and new ECS/Fargate stack creation behind an Application Load Balancer. The current candidate adds ECS service, target-group, and application health polling, a deployment-specific custom title bar, build provenance metadata, and a Status Hub client. The latest root build succeeded at commit 1d7011362cff9a0a155f8864c2a5b18e19085a9f with 1 nullable warning in the worktree inventory. The executable was produced, and a source correction for that warning is in the working tree but has not been rebuilt. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. The earlier 0.1.0 baseline produced Setup.exe, RELEASES, and a full package. The latest task build has not succeeded. The installer has not been built for this candidate, and installation, launch, update, and uninstall behavior remain unverified. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
+Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. The earlier 0.1.0 baseline produced Setup.exe, RELEASES, and a full package. The current committed candidate produced an application executable with one compiler warning; the warning correction in the working tree needs a rebuild. The installer has not been built for this version, and installation, launch, update, and uninstall behavior remain unverified. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
 
 ## Design and verification
 

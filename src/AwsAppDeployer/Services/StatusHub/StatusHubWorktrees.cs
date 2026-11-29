@@ -135,7 +135,7 @@ namespace StatusHub
             List<StatusHubWorktree> worktrees = new List<StatusHubWorktree>();
             for (int index = 0; index < roots.Count; index++)
             {
-                StatusHubWorktree entry = Inspect(roots[index], walkBudgetMs);
+                StatusHubWorktree? entry = Inspect(roots[index], walkBudgetMs);
                 if (entry != null) worktrees.Add(entry);
             }
             return worktrees;
