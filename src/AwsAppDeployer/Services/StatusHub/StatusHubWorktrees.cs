@@ -90,14 +90,14 @@ namespace StatusHub
             return total;
         }
 
-        private static WorktreeInput Inspect(string path, int walkBudgetMs)
+        private static StatusHubWorktree Inspect(string path, int walkBudgetMs)
         {
             string commitOut = Git(path, "rev-parse", "HEAD");
             string commit = (commitOut ?? "").Trim().ToLowerInvariant();
             if (!Clamp.IsHexCommit(commit)) return null;
             string branchOut = Git(path, "rev-parse", "--abbrev-ref", "HEAD");
             string statusOut = Git(path, "status", "--porcelain");
-            WorktreeInput entry = new WorktreeInput();
+            StatusHubWorktree entry = new StatusHubWorktree();
             entry.Path = Path.GetFullPath(path);
             entry.Branch = (branchOut ?? "").Trim();
             entry.Commit = commit;
@@ -108,7 +108,7 @@ namespace StatusHub
 
         /// <summary>Collects every worktree linked to the repository at repoPath, plus any
         /// extra roots. Unreadable entries are dropped, matching the hub schema exactly.</summary>
-        public static List<WorktreeInput> Collect(string repoPath, IEnumerable<string> extraRoots = null, int walkBudgetMs = DefaultWalkBudgetMs)
+        public static List<StatusHubWorktree> Collect(string repoPath, IEnumerable<string> extraRoots = null, int walkBudgetMs = DefaultWalkBudgetMs)
         {
             List<string> roots = new List<string>();
             string listed = Git(repoPath, "worktree", "list", "--porcelain");
@@ -132,10 +132,10 @@ namespace StatusHub
             {
                 foreach (string extra in extraRoots) if (!roots.Contains(extra)) roots.Add(extra);
             }
-            List<WorktreeInput> worktrees = new List<WorktreeInput>();
+            List<StatusHubWorktree> worktrees = new List<StatusHubWorktree>();
             for (int index = 0; index < roots.Count; index++)
             {
-                WorktreeInput entry = Inspect(roots[index], walkBudgetMs);
+                StatusHubWorktree entry = Inspect(roots[index], walkBudgetMs);
                 if (entry != null) worktrees.Add(entry);
             }
             return worktrees;

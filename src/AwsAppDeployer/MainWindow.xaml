@@ -126,17 +126,13 @@
             <Grid.RowDefinitions><RowDefinition Height="92" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <Border Grid.Row="0" Background="White" BorderBrush="#DFE4EC" BorderThickness="0,0,0,1">
                 <Grid Margin="28,0,28,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="26"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="26"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="DEPLOYMENT CONTROL" FontSize="10" FontWeight="Bold" Foreground="#B25A17"/>
                         <TextBlock x:Name="PageTitle" Text="Deploy a service" FontSize="24" FontWeight="SemiBold" Foreground="#17243A" Margin="0,2,0,0"/>
                         <TextBlock x:Name="PageSubtitle" Text="Publish an image, configure private tasks, and verify the load-balanced endpoint." Foreground="{StaticResource MutedText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <TextBlock Text="AWS REGION" FontSize="10" FontWeight="Bold" Foreground="#69768A" HorizontalAlignment="Right"/>
-                        <TextBlock x:Name="TopbarRegion" Text="us-east-1" FontSize="14" FontWeight="SemiBold" Foreground="#17243A" HorizontalAlignment="Right" Margin="0,3,0,0"/>
-                    </StackPanel>
-                    <Border Grid.Column="3" x:Name="StatusPillBorder" Background="#FFF1D6" CornerRadius="16" Padding="12,7" VerticalAlignment="Center">
+                    <Border Grid.Column="2" x:Name="StatusPillBorder" Background="#FFF1D6" CornerRadius="16" Padding="12,7" VerticalAlignment="Center">
                         <TextBlock x:Name="StatusPill" Text="Account not verified" Foreground="#8B5612" FontWeight="SemiBold"/>
                     </Border>
                 </Grid>

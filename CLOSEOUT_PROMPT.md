@@ -9,12 +9,13 @@ Build a complete tool that can publish any containerized application to Amazon E
 ## Current source and delivery
 
 - Public main and the live documentation source are based on 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
-- Task branch: ai/feature/20261129-aws-deployer. The latest source commit is 48575c133acd7ebf834bd566aa8cd54a7c5a2145, and it has not been published.
+- Task branch: ai/feature/20261129-aws-deployer. The latest committed source is 789a24d666996ba1c5386c18cb3b48ffede65281; it has not been published.
+- The current working tree contains uncommitted compiler corrections for the duplicate region element name and two missing worktree model references.
+- The latest build reached compilation but stopped with 3 compiler errors and 15 nullable warnings. The source fixes have not been rebuilt.
 - The WPF source includes a branded top bar with ECR, ECS Fargate, load-balancer route chips, the current AWS region, and native caption controls.
 - The local top bar design reference is design/topbar-handoff.md. The design-board canvas was unavailable, so the reference is not a reviewed board and the built interface has not been inspected.
 - The live documentation URL is https://ding-ding-projects.github.io/aws-app-deployer-dotnet/. The repository homepage field was read back as that exact URL. Documentation and wiki inventory remain incomplete.
 - Most entries in the 121-item feature inventory remain unfinished. No feature is waived.
-- The latest build attempt restored dependencies and stopped before compilation because the provenance lookup used a trailing-slash repository path. Both root entrypoints now use a trimmed path; the fix is not yet committed or rebuilt.
 - No AWS resources have been created. ECR publication and ECS service health have not been verified.
 - The Status Hub client must use explicit configuration and must not contain a private endpoint value.
 
@@ -24,7 +25,7 @@ Directory.Packages.props, CLOSEOUT_PROMPT.md, HANDOFF.md, README.md, ROADMAP.md,
 
 ## Next steps
 
-1. Fix the provenance path in both root entrypoints, then scan and create a new source commit.
+1. Scan and preserve the compiler corrections, then create a source commit.
 2. Run the root build entrypoint against that exact commit, then build the installer against the same source and version.
 3. Preserve the exact source commit and output hashes for both build results.
 4. Keep the full feature inventory open and report every unbuilt or unverified item accurately.
