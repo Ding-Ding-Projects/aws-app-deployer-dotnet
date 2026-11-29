@@ -53,7 +53,41 @@ finally {
     $process.Dispose()
 }
 if ($squirrelExitCode -ne 0) { throw "Squirrel.Windows exited with code $squirrelExitCode." }
-if (-not (Test-Path -LiteralPath (Join-Path $resolvedOutput 'Setup.exe') -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $resolvedOutput 'RELEASES') -PathType Leaf)) {
-    throw 'Squirrel.Windows returned success without producing Setup.exe and RELEASES.'
+$setupPath = Join-Path $resolvedOutput 'Setup.exe'
+$releasesPath = Join-Path $resolvedOutput 'RELEASES'
+$fullPackageName = "AwsAppDeployer-$Version-full.nupkg"
+$fullPackagePath = Join-Path $resolvedOutput $fullPackageName
+if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf) -or -not (Test-Path -LiteralPath $releasesPath -PathType Leaf) -or -not (Test-Path -LiteralPath $fullPackagePath -PathType Leaf)) {
+    throw 'Squirrel.Windows returned success without producing Setup.exe, RELEASES, and the full package.'
 }
-Write-Output "Squirrel installer files created in $resolvedOutput for version $Version."
+$setupFile = Get-Item -LiteralPath $setupPath
+$releasesFile = Get-Item -LiteralPath $releasesPath
+$fullPackageFile = Get-Item -LiteralPath $fullPackagePath
+if ($setupFile.Length -lt 1048576 -or $releasesFile.Length -eq 0 -or $fullPackageFile.Length -eq 0) {
+    throw 'Squirrel.Windows produced an installer file with an invalid size.'
+}
+$setupStream = [IO.File]::OpenRead($setupPath)
+try {
+    $firstByte = $setupStream.ReadByte()
+    $secondByte = $setupStream.ReadByte()
+}
+finally {
+    $setupStream.Dispose()
+}
+if ($firstByte -ne 0x4D -or $secondByte -ne 0x5A) { throw 'Setup.exe does not have a valid executable header.' }
+$setupVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($setupPath).ProductVersion
+if ([string]::IsNullOrWhiteSpace($setupVersion) -or -not $setupVersion.StartsWith($Version, [StringComparison]::Ordinal)) {
+    throw "Setup.exe version $setupVersion does not match requested version $Version."
+}
+$releaseLines = @(Get-Content -LiteralPath $releasesPath)
+if ($releaseLines.Count -ne 1) { throw 'RELEASES does not contain exactly one full-package entry.' }
+$releaseFields = $releaseLines[0].Trim() -split '\s+'
+$expectedFullSha1 = (Get-FileHash -Algorithm SHA1 -LiteralPath $fullPackagePath).Hash.ToLowerInvariant()
+if ($releaseFields.Count -ne 3 -or $releaseFields[0] -ne $expectedFullSha1 -or $releaseFields[1] -ne $fullPackageName -or [long]$releaseFields[2] -ne $fullPackageFile.Length) {
+    throw 'RELEASES does not match the full package SHA-1, filename, and size.'
+}
+$setupHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $setupPath).Hash
+$releasesHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $releasesPath).Hash
+$fullPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $fullPackagePath).Hash
+$inputPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $package).Hash
+Write-Output "Unsigned Squirrel installer verified for version $Version. Setup.exe bytes=$($setupFile.Length) SHA-256=$setupHash; RELEASES bytes=$($releasesFile.Length) SHA-256=$releasesHash; full package bytes=$($fullPackageFile.Length) SHA-256=$fullPackageHash; input package SHA-256=$inputPackageHash."

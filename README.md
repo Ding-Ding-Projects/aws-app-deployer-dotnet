@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** The source implements ECR image publishing and ECS Fargate service creation behind an Application Load Balancer, including target health polling. The task candidate at commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b built through build.bat with 0 warnings and 0 errors. The generated executable SHA-256 is E53A0FE053F2391237D2B383345974FE3DF2FBF5D7007285F78308FDB36D79D1. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
+**Development status:** The C# tool builds and packages version 0.2.0, including ECR publishing, ECS Fargate service creation, target-health polling, and a branded deployment title bar. The installer has not been installed or driven, and no AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
 
 ## Quick start
 
@@ -28,11 +28,11 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-The root build succeeded for commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b. The 0.2.0 NuGet package exists, but the first Squirrel.Windows run did not produce Setup.exe or RELEASES because the path arguments were split at a space. scripts/package-squirrel.ps1 now uses quoted ProcessStartInfo arguments and checks the process exit code directly. This correction has not been rebuilt. Installation, launch, update, and uninstall behavior remain unverified. The packaging tool has unresolved security advisories recorded in HANDOFF.md and ROADMAP.md.
+The root build and installer packaging completed for version 0.2.0. The package includes Setup.exe, RELEASES, and AwsAppDeployer-0.2.0-full.nupkg. The installer build now also generates a documentation PDF, but that PDF generation and visual inspection remain unverified. Installation, launch, update, uninstall, and live AWS behavior remain unverified. The package toolchain has known SharpCompress advisories and a DeltaCompressionDotNet compatibility warning, detailed in HANDOFF.md and ROADMAP.md.
 
 ## Design and verification
 
-The WPF shell now has a product-branded title bar with the ECR to ECS Fargate to load-balancer route, current AWS region, and native caption controls. Its local design reference is in design/topbar-handoff.md. The design-board canvas is unavailable in this development session. No built-interface inspection or screenshots are included, so layout and accessibility remain unverified. The broader feature and visual verification work remains open in ROADMAP.md.md`.
+The WPF shell now has a product-branded title bar with the ECR to ECS Fargate to load-balancer route, current AWS region, and native caption controls. Its local design reference is in design/topbar-handoff.md. The design-board canvas is unavailable in this development session. No built-interface inspection or screenshots are included, so layout and accessibility remain unverified. The broader feature and visual verification work remains open in ROADMAP.md.
 
 <details>
 <summary>Security notes</summary>

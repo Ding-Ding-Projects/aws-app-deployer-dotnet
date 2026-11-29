@@ -6,9 +6,9 @@
 
 ## Current verification
 
-The root application build succeeded at commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b with 0 warnings and 0 errors. The installer workflow produced AwsAppDeployer.0.2.0.nupkg but did not produce Setup.exe or RELEASES. The Releasify process reported a path truncated at a directory containing spaces.
+The root application build and Squirrel packaging succeeded at source `b5816f19b2c5bfef25020dfefb3400bcfd989c26` with 0 warnings and 0 errors. Version 0.2.0 produced `Setup.exe`, `RELEASES`, and `AwsAppDeployer-0.2.0-full.nupkg`; the `RELEASES` SHA-1 and byte count match the full package.
 
-scripts/package-squirrel.ps1 now builds a quoted ProcessStartInfo command line, waits for Squirrel.Windows, and reads its exit code directly. This correction has not been rebuilt. Fresh-host dependency acquisition and installer installation remain open.
+The current source adds an explicit output verification step in `scripts/package-squirrel.ps1` and documentation PDF generation to `build-installer.bat`. Neither addition has been run against the current source. Fresh-host dependency acquisition and installer installation remain open.
 
 ## Completion evidence
 

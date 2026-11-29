@@ -16,6 +16,8 @@ if "%SOURCE_COMMIT%"=="unavailable" (
 )
 set "SOURCE_BRANCH=detached"
 for /f "delims=" %%I in ('git -C "%REPO_ROOT%" branch --show-current 2^>nul') do set "SOURCE_BRANCH=%%I"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%scripts\build-docs-pdf.ps1" -RepositoryRoot "%REPO_ROOT%" -Version "%APP_VERSION%" -SourceCommit "%SOURCE_COMMIT%"
+if errorlevel 1 exit /b %errorlevel%
 dotnet restore "%ROOT%packaging\Squirrel.Tools.csproj" --use-lock-file
 if errorlevel 1 exit /b %errorlevel%
 dotnet publish "%ROOT%src\AwsAppDeployer\AwsAppDeployer.csproj" --configuration Release --runtime win-x64 --self-contained true -p:Version=%APP_VERSION% -p:PackageVersion=%APP_VERSION% -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:RestorePackagesWithLockFile=true -p:BuildTimeUtc="%BUILD_TIME_UTC%" -p:SourceCommit="%SOURCE_COMMIT%" -p:SourceBranch="%SOURCE_BRANCH%" --output "%ROOT%artifacts\publish\win-x64\%APP_VERSION%"

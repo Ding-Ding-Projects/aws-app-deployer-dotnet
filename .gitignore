@@ -3,6 +3,8 @@
 .vs/
 .idea/
 artifacts/
+output/pdf/
+tmp/pdfs/
 _site/
 docs/site/vendor/
 *.user

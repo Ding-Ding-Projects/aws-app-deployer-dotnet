@@ -14,6 +14,7 @@
 - [ ] Implement the remaining application workflows and settings with localization, persistence, accessibility, built-interface verification, and evidence.
 - [ ] Replace the current local top bar handoff with a reviewed design-board handoff and inspect the real built interface. The design-board control is unavailable in the current development session.
 - [ ] Deliver and verify the public documentation website, complete articles, wiki content, internal navigation, and the repository homepage address.
+- [ ] Generate and verify a phone-size documentation PDF from the same reviewed documentation source, including its linked contents, every article and prepared wiki page, and all internal links.
 - [ ] Verify the setup wizard, Squirrel installer, app update path, build companion, and all required deployment forms.
 - [ ] Resolve the transitive installer-tool advisories and prove the final installer dependency inventory.
 - [ ] Verify actual Status Hub integration, release publication, and required evidence.

@@ -6,9 +6,9 @@
 
 ## Current candidate
 
-The 0.1.0 baseline produced Setup.exe, RELEASES, and a full package. The 0.2.0 root installer run produced AwsAppDeployer.0.2.0.nupkg, 63895888 bytes, SHA-256 33EC435F674A51FB81870D4579129353169B69543F022032279EDD13B0472E2A. Squirrel.Windows Releasify stopped with an access exception on a path truncated at a directory containing spaces, so Setup.exe and RELEASES were not produced for 0.2.0.
+The 0.1.0 baseline produced Setup.exe, RELEASES, and a full package. The 0.2.0 installer run produced Setup.exe, RELEASES, and AwsAppDeployer-0.2.0-full.nupkg. The RELEASES SHA-1 and byte count match the full package. The exact SHA-256 values are recorded in HANDOFF.md.
 
-scripts/package-squirrel.ps1 now uses ProcessStartInfo with quoted package and release paths, then reads the process exit code directly. The corrected packaging path has not been rebuilt. Installation, launch, update, uninstall, and security verification remain open. The packaging tool also reports SharpCompress 0.17.1 security advisories and a DeltaCompressionDotNet compatibility warning.
+The packaging script now verifies the Setup.exe header and version, the single full-package entry in RELEASES, its SHA-1 and byte count, and SHA-256 values for the installer files. This verification has not been rerun after the script change. Installation, launch, update, uninstall, and security verification remain open. The packaging tool has SharpCompress 0.17.1 advisories and a DeltaCompressionDotNet compatibility warning.
 
 ## Completion evidence
 
