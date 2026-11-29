@@ -2,14 +2,16 @@
 
 **Applies to:** desktop application, repository records
 
-**Current state:** Pending.
+**Current state:** Partial.
 
-## What remains
+## Current candidate
 
-Setup.exe, RELEASES, and the version 0.1.0 full package were produced locally. Installation, launch, update, uninstall, and security verification remain open. The Squirrel packaging tool restores SharpCompress 0.17.1, which has unresolved advisories.
+The 0.1.0 baseline produced Setup.exe, RELEASES, and a full package. The 0.2.0 root installer run produced AwsAppDeployer.0.2.0.nupkg, 63895888 bytes, SHA-256 33EC435F674A51FB81870D4579129353169B69543F022032279EDD13B0472E2A. Squirrel.Windows Releasify stopped with an access exception on a path truncated at a directory containing spaces, so Setup.exe and RELEASES were not produced for 0.2.0.
+
+scripts/package-squirrel.ps1 now invokes Squirrel.Windows directly with its argument array. The corrected packaging path has not been rebuilt. Installation, launch, update, uninstall, and security verification remain open. The packaging tool also reports SharpCompress 0.17.1 security advisories and a DeltaCompressionDotNet compatibility warning.
 
 ## Completion evidence
 
-A finished item needs the real user workflow, complete settings and failure behavior, localized copy, persistence where state exists, accessibility, focused verification including a negative regression, and inspection of the built surface. This article and the linked status row are not evidence that those steps have passed.
+A finished item needs the real installer workflow, exact source provenance, expected output files and hashes, installation, update, uninstall, and a reviewed dependency inventory. This article and the linked status row do not claim those steps have passed.
 
 [Return to the full feature status table](../../completeness/feature-status.md#req-096).

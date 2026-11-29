@@ -37,8 +37,9 @@ if (Test-Path -LiteralPath $resolvedOutput -PathType Container) { Remove-Item -L
 New-Item -ItemType Directory -Force -Path $resolvedOutput | Out-Null
 
 $arguments = @("--releasify=$package", "--releaseDir=$resolvedOutput", '--no-msi', '--no-delta')
-$process = Start-Process -FilePath $squirrel -ArgumentList $arguments -Wait -PassThru -NoNewWindow
-if ($process.ExitCode -ne 0) { throw "Squirrel.Windows exited with code $($process.ExitCode)." }
+& $squirrel @arguments
+$squirrelExitCode = $LASTEXITCODE
+if ($squirrelExitCode -ne 0) { throw "Squirrel.Windows exited with code $squirrelExitCode." }
 if (-not (Test-Path -LiteralPath (Join-Path $resolvedOutput 'Setup.exe') -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $resolvedOutput 'RELEASES') -PathType Leaf)) {
     throw 'Squirrel.Windows returned success without producing Setup.exe and RELEASES.'
 }

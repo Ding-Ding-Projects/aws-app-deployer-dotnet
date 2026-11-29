@@ -4,12 +4,14 @@
 
 **Current state:** Partial.
 
-## What remains
+## Current verification
 
-build.bat and build-installer.bat 0.1.0 completed on this host. Fresh-host dependency acquisition and installer installation verification remain open.
+The root application build succeeded at commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b with 0 warnings and 0 errors. The installer workflow produced AwsAppDeployer.0.2.0.nupkg but did not produce Setup.exe or RELEASES. The Releasify process reported a path truncated at a directory containing spaces.
+
+scripts/package-squirrel.ps1 now invokes Squirrel.Windows directly with its argument array. This correction has not been rebuilt. Fresh-host dependency acquisition and installer installation remain open.
 
 ## Completion evidence
 
-A finished item needs the real user workflow, complete settings and failure behavior, localized copy, persistence where state exists, accessibility, focused verification including a negative regression, and inspection of the built surface. This article and the linked status row are not evidence that those steps have passed.
+A finished item needs a fresh-host build, a successful installer run through the root entrypoint, artifact hashes, and installation verification. This article and the linked status row do not claim those steps have passed.
 
 [Return to the full feature status table](../../completeness/feature-status.md#req-091).

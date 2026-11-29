@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** The source implements ECR image publishing and ECS Fargate service creation behind an Application Load Balancer, including target health polling. The task candidate at commit 8fb450b1760bb20d7a40e5ea53d64508817d964f built through build.bat with 0 warnings and 0 errors. The generated executable SHA-256 is E53A0FE053F2391237D2B383345974FE3DF2FBF5D7007285F78308FDB36D79D1. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
+**Development status:** The source implements ECR image publishing and ECS Fargate service creation behind an Application Load Balancer, including target health polling. The task candidate at commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b built through build.bat with 0 warnings and 0 errors. The generated executable SHA-256 is E53A0FE053F2391237D2B383345974FE3DF2FBF5D7007285F78308FDB36D79D1. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. The earlier 0.1.0 baseline produced Setup.exe, RELEASES, and a full package. The current committed candidate produced an application executable with one compiler warning; the warning correction in the working tree needs a rebuild. The installer has not been built for this version, and installation, launch, update, and uninstall behavior remain unverified. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
+The root build entrypoint succeeded for commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b. The 0.2.0 installer run created the NuGet package but Squirrel.Windows did not produce Setup.exe or RELEASES because its path arguments were split at a space. scripts/package-squirrel.ps1 now passes the argument array directly; that correction has not been rebuilt. Installation, launch, update, and uninstall behavior remain unverified. The packaging tool has unresolved security advisories recorded in HANDOFF.md and ROADMAP.md.
 
 ## Design and verification
 
