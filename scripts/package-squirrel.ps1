@@ -36,9 +36,22 @@ if (-not $resolvedOutput.StartsWith($artifactsPrefix, [StringComparison]::Ordina
 if (Test-Path -LiteralPath $resolvedOutput -PathType Container) { Remove-Item -LiteralPath $resolvedOutput -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $resolvedOutput | Out-Null
 
-$arguments = @("--releasify=$package", "--releaseDir=$resolvedOutput", '--no-msi', '--no-delta')
-& $squirrel @arguments
-$squirrelExitCode = $LASTEXITCODE
+$arguments = '"--releasify=' + $package + '" "--releaseDir=' + $resolvedOutput + '" --no-msi --no-delta'
+$startInfo = New-Object System.Diagnostics.ProcessStartInfo
+$startInfo.FileName = $squirrel
+$startInfo.Arguments = $arguments
+$startInfo.WorkingDirectory = $resolvedOutput
+$startInfo.UseShellExecute = $false
+$startInfo.CreateNoWindow = $true
+$process = [System.Diagnostics.Process]::Start($startInfo)
+if ($null -eq $process) { throw 'Squirrel.Windows did not start.' }
+try {
+    $process.WaitForExit()
+    $squirrelExitCode = $process.ExitCode
+}
+finally {
+    $process.Dispose()
+}
 if ($squirrelExitCode -ne 0) { throw "Squirrel.Windows exited with code $squirrelExitCode." }
 if (-not (Test-Path -LiteralPath (Join-Path $resolvedOutput 'Setup.exe') -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $resolvedOutput 'RELEASES') -PathType Leaf)) {
     throw 'Squirrel.Windows returned success without producing Setup.exe and RELEASES.'

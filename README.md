@@ -28,7 +28,7 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-The root build entrypoint succeeded for commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b. The 0.2.0 installer run created the NuGet package but Squirrel.Windows did not produce Setup.exe or RELEASES because its path arguments were split at a space. scripts/package-squirrel.ps1 now passes the argument array directly; that correction has not been rebuilt. Installation, launch, update, and uninstall behavior remain unverified. The packaging tool has unresolved security advisories recorded in HANDOFF.md and ROADMAP.md.
+The root build succeeded for commit 6b7e3f4dbe9248319e7ef2829dea379f76b9f85b. The 0.2.0 NuGet package exists, but the first Squirrel.Windows run did not produce Setup.exe or RELEASES because the path arguments were split at a space. scripts/package-squirrel.ps1 now uses quoted ProcessStartInfo arguments and checks the process exit code directly. This correction has not been rebuilt. Installation, launch, update, and uninstall behavior remain unverified. The packaging tool has unresolved security advisories recorded in HANDOFF.md and ROADMAP.md.
 
 ## Design and verification
 

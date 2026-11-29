@@ -13,7 +13,7 @@ Build a complete tool that can publish any containerized application to Amazon E
 - The root build succeeded at that source commit with 0 warnings and 0 errors. Static documentation was assembled.
 - The generated application executable SHA-256 is E53A0FE053F2391237D2B383345974FE3DF2FBF5D7007285F78308FDB36D79D1. The application assembly SHA-256 is 08E30E0EE8DCF931CCE2C9CFE757713040531C889E50DCAAF89CE19A7F9F8E9D.
 - Installer packaging created the 0.2.0 NuGet package, SHA-256 33EC435F674A51FB81870D4579129353169B69543F022032279EDD13B0472E2A, but Squirrel.Windows did not produce Setup.exe or RELEASES.
-- The current working tree contains a correction in scripts/package-squirrel.ps1. It invokes Squirrel.Windows with an argument array so spaces in the repository path are preserved. This fix has not been rebuilt.
+- The current working tree contains a correction in scripts/package-squirrel.ps1. It quotes the package and release paths in ProcessStartInfo.Arguments, waits for Squirrel.Windows, and reads the process exit code directly. This fix has not been rebuilt.
 - Packaging restore reported SharpCompress security advisories and a DeltaCompressionDotNet compatibility warning. No mitigation has been verified.
 - The WPF source includes a branded top bar with ECR, ECS Fargate, load-balancer route chips, the current AWS region, and native caption controls.
 - The local top bar design reference is design/topbar-handoff.md. The design-board canvas was unavailable, so the reference is not a reviewed board and the built interface has not been inspected.
