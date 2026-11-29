@@ -4,6 +4,9 @@ using Amazon.ECS.Model;
 using Amazon.ElasticLoadBalancingV2.Model;
 using AwsAppDeployer.Models;
 using System.Net;
+using System.Net.Http;
+using InvalidOperationException = System.InvalidOperationException;
+using Task = System.Threading.Tasks.Task;
 
 namespace AwsAppDeployer.Services;
 

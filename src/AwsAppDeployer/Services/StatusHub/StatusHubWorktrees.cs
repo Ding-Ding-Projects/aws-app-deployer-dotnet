@@ -94,7 +94,7 @@ namespace StatusHub
         {
             string commitOut = Git(path, "rev-parse", "HEAD");
             string commit = (commitOut ?? "").Trim().ToLowerInvariant();
-            if (!Clamp.IsHexCommit(commit)) return null;
+            if (!IsHexCommit(commit)) return null;
             string branchOut = Git(path, "rev-parse", "--abbrev-ref", "HEAD");
             string statusOut = Git(path, "status", "--porcelain");
             StatusHubWorktree entry = new StatusHubWorktree();
@@ -146,6 +146,16 @@ namespace StatusHub
         {
             try { return Environment.MachineName; }
             catch (Exception) { return "unknown-machine"; }
+        }
+
+        private static bool IsHexCommit(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length < 7 || value.Length > 64) return false;
+            for (int index = 0; index < value.Length; index++)
+            {
+                if (!Uri.IsHexDigit(value[index])) return false;
+            }
+            return true;
         }
     }
 }

@@ -24,6 +24,15 @@
     <PackageReference Include="MaterialDesignThemes" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="Services\StatusHub\StatusHubClient.csproj" />
+    <Compile Remove="Services\StatusHub\StatusHubClient.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubJson.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubPrivateEmission.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubProcess.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubWorktreeReporter.cs" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(BuildTimeUtc)' != ''">
     <AssemblyMetadata Include="BuildTimeUtc" Value="$(BuildTimeUtc)" />
   </ItemGroup>
