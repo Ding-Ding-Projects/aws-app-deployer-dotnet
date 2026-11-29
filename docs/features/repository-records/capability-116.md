@@ -16,6 +16,8 @@ The complete article and wiki inventory, internal routes, anchors, and required 
 
 The Windows static-site composer previously read UTF-8 source with the default encoding and could produce corrupted Cantonese labels. It now explicitly reads UTF-8; the local site output has not yet been rebuilt and deployed from this correction.
 
+Candidate `f1d5c47dfc868f3f40543747f16b3daf7f988493` generated a 1428248-byte PDF with 149 articles and 5 prepared wiki pages, SHA-256 `405BEAD599A16477E5B35ABA70E6B941E5B50B7546D9C848072652930BCA0D6F`. Its phone page size, contents destinations, internal links, complete source inventory, and legibility remain unverified. Installer packaging stopped with NU1005.
+
 ## Completion evidence
 
 A finished item needs a readback of the live home page, all article and wiki routes, internal links, required assets, deployment source, and the exact repository homepage setting. The PDF must also be inspected for its page size, contents links, complete article and wiki inventory, and legibility. This article and the linked status row do not claim those steps have passed.

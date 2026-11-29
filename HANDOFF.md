@@ -5,8 +5,8 @@
 - Public repository: Ding-Ding-Projects/aws-app-deployer-dotnet.
 - Public main and the live documentation source are at 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
 - Task branch: ai/feature/20261129-aws-deployer.
-- The latest committed source is a98962b7b70ba97393bf52a4231df0757adc6335. It is pushed to the task branch but has not been integrated into main.
-- The current working tree contains the package-project restore fix and updated build status. It has not been committed or rebuilt.
+- The latest committed source is f1d5c47dfc868f3f40543747f16b3daf7f988493. It is pushed to the task branch but has not been integrated into main.
+- The current working tree contains a custom package-project lockfile and locked restore command, plus updated build-status documentation. These changes have not been built together.
 - The app source includes ECR image publishing, ECS Fargate and Application Load Balancer CloudFormation stack creation, target health polling, Status Hub reporting, build provenance, documentation updates, and the branded top bar.
 - The top bar has a product mark, ECR to ECS Fargate to load-balancer route, live region label, and native caption controls. A local design handoff is in design/topbar-handoff.md.
 - The design-board canvas is unavailable in this development session. The local reference is not a reviewed board and does not prove the built interface.
@@ -22,19 +22,20 @@
 - At source f5dba470daea596f3efffba43e97d97e6dc6b341, the application compile succeeded with 0 warnings and 0 errors. The PDF step then stopped because `docs/api/README.md` had no generated `_site/docs/api/README.html`; the installer entrypoint exited 1 before Squirrel packaging, so that source has no installer outputs.
 - At source ab53451680f377f0568505f54eb22784be422522, application compilation and documentation composition succeeded, but the PDF step stopped because the invoked PowerShell host could not resolve `Get-FileHash`. The installer entrypoint exited 1 before PDF or installer outputs.
 - At source a98962b7b70ba97393bf52a4231df0757adc6335, the PDF was generated at `output/pdf/AwsAppDeployer-Documentation-0.2.0.pdf` with 149 articles, 5 prepared wiki pages, 1423367 bytes, and SHA-256 `1BEA29A74C2D15322BEECCCB98CB56DCAD930DD534604CB41DE0B369E0709203`. PDF link and layout verification remains pending. Installer packaging then stopped with MSB5029 because the package-project restore omitted `PublishFolder`; no installer outputs were produced for this source.
+- At source f1d5c47dfc868f3f40543747f16b3daf7f988493, the PDF was generated with 149 articles and 5 prepared wiki pages, 1428248 bytes, and SHA-256 `405BEAD599A16477E5B35ABA70E6B941E5B50B7546D9C848072652930BCA0D6F`. Installer restore then failed with NU1005 because `RestorePackagesWithLockFile=false` conflicted with an existing lock file. No installer outputs were produced for this source.
 - The failed restore temporarily removed runtime-specific entries from the two application lockfiles. Those incidental changes were restored to the committed lockfile bytes. The current work uses a locked win-x64 restore, a dedicated Squirrel tools lockfile, and an API category copy in the site composer.
 - Setup.exe is 64932352 bytes, version 0.2.0, SHA-256 4B35BB699B95627F9A197CE1D261D7200E6B967F8B57D0DC2ED2F8FE2DC7CEA6.
 - RELEASES is 84 bytes, SHA-256 847B0B2E80EA5AFF4788715ADF9F79DCF3E10B999B5F404317F00B28BE9A3095. Its SHA-1 and byte count match the full nupkg.
 - AwsAppDeployer-0.2.0-full.nupkg is 64027137 bytes, SHA-256 DD31609D5E7401BBA7E5E85C6376647883E5A4C9DAC33A1B012D1A02ECA87AB0.
 - AwsAppDeployer.0.2.0.nupkg is 63895819 bytes, SHA-256 A92E009ADB621FF1E75F601E2612DB7E44DBF322781E10EDBFD51B40ED618F9F.
 - The self-contained publish executable is 65511761 bytes, SHA-256 8A7AB869F760F758D37EF6FB4C90912D65E4A5EB0B705B2C6C6D606CBD9DDB75.
-- scripts/package-squirrel.ps1 verifies the Setup.exe header and version, the single RELEASES entry, its full-package SHA-1 and byte count, and output SHA-256 values. The a98962b7 run stopped in package-project restore before Squirrel ran, so output verification remains pending.
+- scripts/package-squirrel.ps1 verifies the Setup.exe header and version, the single RELEASES entry, its full-package SHA-1 and byte count, and output SHA-256 values. The f1d5c47 run stopped before Squirrel packaging, so output verification remains pending.
 - Packaging restore reported NU1902 advisories for SharpCompress 0.17.1 and a NU1701 compatibility warning for DeltaCompressionDotNet 1.1.0. No mitigation is verified. The application runtime does not reference Squirrel.Windows.
 - No application test suite, installer installation, live AWS deployment, or built-interface screenshots were run in this task pass.
 
 ## Remaining work
 
-1. Export and scan the updated public documentation, then preserve the package-project restore fix.
+1. Export and scan the updated public documentation, then preserve the custom package lockfile and locked restore fix.
 2. Rebuild through build-installer.bat against the exact next source commit, then verify the API page, PDF inventory, page size, contents links, internal anchors, and Squirrel outputs.
 3. Integrate the completed task into public main, verify the live documentation and exact homepage setting, and publish the normal release with its assets.
 4. Keep the full feature inventory open and report every unbuilt or unverified item accurately.

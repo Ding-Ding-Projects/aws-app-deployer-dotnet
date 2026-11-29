@@ -14,6 +14,8 @@ At source `ab53451680f377f0568505f54eb22784be422522`, the application compile an
 
 At source `a98962b7b70ba97393bf52a4231df0757adc6335`, PDF generation produced 149 article entries and 5 prepared wiki pages, but installer packaging stopped with MSB5029 because the package-project restore omitted `PublishFolder`. The current working tree fixes the restore ordering; PDF link and layout review, Squirrel packaging, fresh-host dependency acquisition, and installer installation remain open.
 
+At source `f1d5c47dfc868f3f40543747f16b3daf7f988493`, the PDF was generated with 149 articles and 5 prepared wiki pages, 1428248 bytes, SHA-256 `405BEAD599A16477E5B35ABA70E6B941E5B50B7546D9C848072652930BCA0D6F`. The next installer restore failed with NU1005 because `RestorePackagesWithLockFile=false` conflicted with an existing lock file; no installer outputs were produced. The new separate package lock and locked restore remain unbuilt.
+
 ## Completion evidence
 
 A finished item needs a fresh-host build, a successful installer run through the root entrypoint, artifact hashes, and installation verification. This article and the linked status row do not claim those steps have passed.

@@ -9,6 +9,7 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IsPackable>true</IsPackable>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)\AwsAppDeployer.Package.packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="$(PublishFolder)\**\*">
