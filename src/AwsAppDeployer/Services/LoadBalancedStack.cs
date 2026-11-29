@@ -43,7 +43,7 @@ public sealed class LoadBalancedStack
                     new Parameter { ParameterKey = "PrivateSubnetIds", ParameterValue = string.Join(',', plan.PrivateSubnetIds) },
                     new Parameter { ParameterKey = "TlsCertificateArn", ParameterValue = plan.TlsCertificateArn }
                 ],
-                Tags = [new Tag { Key = "ManagedBy", Value = "AwsAppDeployer" }, new Tag { Key = "Project", Value = plan.ProjectName }]
+                Tags = [new Amazon.CloudFormation.Model.Tag { Key = "ManagedBy", Value = "AwsAppDeployer" }, new Amazon.CloudFormation.Model.Tag { Key = "Project", Value = plan.ProjectName }]
             }, cancellationToken);
         }
         catch (AmazonCloudFormationException exception) when (exception.ErrorCode == "AlreadyExistsException")
@@ -64,7 +64,10 @@ public sealed class LoadBalancedStack
 
             if (state == "CREATE_COMPLETE")
             {
-                var outputs = stack.Outputs.ToDictionary(item => item.OutputKey, item => item.OutputValue, StringComparer.Ordinal);
+                var outputs = stack.Outputs.ToDictionary(
+                    item => item.OutputKey ?? string.Empty,
+                    item => item.OutputValue ?? string.Empty,
+                    StringComparer.Ordinal);
                 return await WaitForServiceHealthAsync(
                     session,
                     plan,
@@ -129,9 +132,9 @@ public sealed class LoadBalancedStack
             }, cancellationToken);
             var targets = targetResponse.TargetHealthDescriptions;
             var healthyTargets = targets.Count(target => string.Equals(target.TargetHealth?.State?.Value, "healthy", StringComparison.OrdinalIgnoreCase));
-            var desiredCount = service.DesiredCount;
-            var runningCount = service.RunningCount;
-            var pendingCount = service.PendingCount;
+            var desiredCount = service.DesiredCount ?? 0;
+            var runningCount = service.RunningCount ?? 0;
+            var pendingCount = service.PendingCount ?? 0;
             output($"Service health: {runningCount}/{desiredCount} tasks running, {healthyTargets} healthy load-balancer targets, {pendingCount} pending.");
 
             var serviceReady = desiredCount > 0 && runningCount >= desiredCount && pendingCount == 0;
@@ -178,7 +181,7 @@ public sealed class LoadBalancedStack
         throw new TimeoutException($"ECS service '{serviceName}' did not reach the required running-task, healthy-target, and application-endpoint state within 20 minutes. The stack remains in AWS with termination protection; inspect its ECS events and target group before retrying. Endpoint checked: {healthUri}");
     }
 
-    private static string GetOutput(IReadOnlyDictionary<string, string?> outputs, string key)
+    private static string GetOutput(IReadOnlyDictionary<string, string> outputs, string key)
     {
         if (!outputs.TryGetValue(key, out var value) || string.IsNullOrWhiteSpace(value))
             throw new InvalidOperationException($"CloudFormation completed without the expected '{key}' output.");

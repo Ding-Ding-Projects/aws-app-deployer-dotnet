@@ -225,7 +225,7 @@ public partial class MainWindow : Window
     {
         await _statusHub.ReportAsync(summary, currentStep);
         if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-        Dispatcher.BeginInvoke(UpdateStatusHubSurface);
+        _ = Dispatcher.BeginInvoke(UpdateStatusHubSurface);
     }
 
     private void UpdateStatusHubSurface()

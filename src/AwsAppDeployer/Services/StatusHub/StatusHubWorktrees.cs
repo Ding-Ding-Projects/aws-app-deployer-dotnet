@@ -17,7 +17,7 @@ namespace StatusHub
         private const int DefaultWalkBudgetMs = 2000;
         private static readonly string[] SkippedDirectories = { "node_modules", ".git", "dist", "dist-release", "out" };
 
-        private static string Git(string workingDirectory, params string[] arguments)
+        private static string? Git(string workingDirectory, params string[] arguments)
         {
             try
             {
@@ -36,7 +36,7 @@ namespace StatusHub
                 info.RedirectStandardOutput = true;
                 info.RedirectStandardError = true;
                 info.CreateNoWindow = true;
-                using (Process process = Process.Start(info))
+                using (Process? process = Process.Start(info))
                 {
                     if (process == null) return null;
                     string stdout = process.StandardOutput.ReadToEnd();
@@ -90,13 +90,13 @@ namespace StatusHub
             return total;
         }
 
-        private static StatusHubWorktree Inspect(string path, int walkBudgetMs)
+        private static StatusHubWorktree? Inspect(string path, int walkBudgetMs)
         {
-            string commitOut = Git(path, "rev-parse", "HEAD");
+            string? commitOut = Git(path, "rev-parse", "HEAD");
             string commit = (commitOut ?? "").Trim().ToLowerInvariant();
             if (!IsHexCommit(commit)) return null;
-            string branchOut = Git(path, "rev-parse", "--abbrev-ref", "HEAD");
-            string statusOut = Git(path, "status", "--porcelain");
+            string? branchOut = Git(path, "rev-parse", "--abbrev-ref", "HEAD");
+            string? statusOut = Git(path, "status", "--porcelain");
             StatusHubWorktree entry = new StatusHubWorktree();
             entry.Path = Path.GetFullPath(path);
             entry.Branch = (branchOut ?? "").Trim();
@@ -108,10 +108,10 @@ namespace StatusHub
 
         /// <summary>Collects every worktree linked to the repository at repoPath, plus any
         /// extra roots. Unreadable entries are dropped, matching the hub schema exactly.</summary>
-        public static List<StatusHubWorktree> Collect(string repoPath, IEnumerable<string> extraRoots = null, int walkBudgetMs = DefaultWalkBudgetMs)
+        public static List<StatusHubWorktree> Collect(string repoPath, IEnumerable<string>? extraRoots = null, int walkBudgetMs = DefaultWalkBudgetMs)
         {
             List<string> roots = new List<string>();
-            string listed = Git(repoPath, "worktree", "list", "--porcelain");
+            string? listed = Git(repoPath, "worktree", "list", "--porcelain");
             if (listed != null)
             {
                 string[] lines = listed.Split('\n');

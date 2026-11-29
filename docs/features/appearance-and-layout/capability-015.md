@@ -12,7 +12,7 @@ The local design reference is in design/topbar-handoff.md. Its route chips are e
 
 ## What remains
 
-The latest build found a duplicate TopbarRegion element name because the region appeared in both the title bar and page heading. The page-level duplicate has now been removed in source. The new source has not been rebuilt yet. Keyboard and screen-reader behavior, Snap layouts, high display scales, narrow layouts, theme behavior, localization, reduced motion, and design-board parity remain unverified or incomplete. The design-board canvas is unavailable in this session.
+The duplicate TopbarRegion name found by the first build attempt has been removed from the page heading. The latest build still stops on compile blockers elsewhere, so there is no successful binary to inspect. Keyboard and screen-reader behavior, Snap layouts, high display scales, narrow layouts, theme behavior, localization, reduced motion, and design-board parity remain unverified or incomplete. The design-board canvas is unavailable in this session.
 
 ## Completion evidence
 

@@ -17,8 +17,9 @@
 ## Build and verification state
 
 - The build at 789a24d666996ba1c5386c18cb3b48ffede65281 reached compilation but stopped with 3 compiler errors and 15 nullable warnings. The source fixes for the duplicate region element and unresolved worktree model references were committed at 301abd83ae4ad633b1b74344773457851276953e.
-- The build at 301abd83ae4ad633b1b74344773457851276953e reached compilation with 12 compiler errors and 233 nullable warnings. Remaining causes include the Status Hub source being compiled inside the WPF project, a missing worktree validation helper, and conflicting AWS and framework type names.
-- The current working changes add a project reference to the existing Status Hub client, exclude its source files from the WPF compile, and correct the HTTP and namespace imports. They have not yet been rebuilt.
+- The build at 0f07b1d485040ff74ac517942d2b1ee95cd518e7 successfully compiled the separate Status Hub client. The WPF project then stopped with 4 compiler errors and 12 nullable warnings: two ambiguous AWS Tag references and two nullable ECS task counts.
+- The current working changes qualify CloudFormation Tag, treat missing ECS counts as zero so service readiness remains false, annotate optional local process and worktree results, and explicitly discard the UI dispatcher operation result.
+- The current source also references the existing Status Hub client project and excludes its duplicated source files from the WPF compilation. These fixes have not yet been rebuilt.
 - No compiler result or current installer exists. The earlier 0.1.0 installer baseline is not proof for this candidate.
 - The Squirrel.Windows 2.0.1 packaging tool restores SharpCompress 0.17.1, which produced NuGet NU1902 warnings for GHSA-6c8g-7p36-r338, GHSA-fxh6-w476-hgr4, and GHSA-jp7f-grcv-6mjf. No mitigation is verified. The application runtime does not reference Squirrel.Windows.
 - No application test suite, installer installation, live AWS deployment, or built-interface screenshots were run in this task pass.
@@ -26,7 +27,7 @@
 
 ## Remaining work
 
-1. Scan and preserve the current compiler corrections, then create a source commit.
+1. Scan and preserve the current compile corrections, then create a source commit.
 2. Run the root build entrypoint against the exact new source commit and retain its build log and output hash.
 3. Run the root installer entrypoint for the same source and version, then verify the produced package inventory and hashes.
 4. Keep the full feature inventory open and report every unbuilt or unverified item accurately.
