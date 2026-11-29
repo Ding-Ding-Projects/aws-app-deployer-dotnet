@@ -14,12 +14,15 @@ AWS App Deployer is a C# Windows desktop tool for copying container images into 
 6. Enter one VPC, at least two public load-balancer subnets, at least two separate private task subnets, the container port, and the health-check path.
 7. Review the billable resources and confirm stack creation. Use an ACM certificate to enable HTTPS and redirect HTTP to HTTPS.
 
+Successful service health checks are recorded in a local catalog under Activity. The catalog is limited to deployments created by this application; it does not discover or adopt resources. Use **Check live health** to refresh a saved entry through its selected profile, ECS service, target group, and endpoint. See the [managed deployment guide](docs/deployment/managed-deployments.md).
+
 The initial release supports creating a new CloudFormation stack. It does not update, adopt, or remove existing stacks. Cancellation stops local monitoring, but a stack already submitted to CloudFormation may continue. Inspect its status before retrying.
 
 ## Guides
 
 - [Publish an image to ECR](docs/deployment/ecr-publishing.md)
 - [Create a load-balanced service](docs/deployment/load-balanced-service.md)
+- [Review locally managed deployments](docs/deployment/managed-deployments.md)
 - [AWS profiles and IAM Identity Center](docs/security/aws-authentication.md)
 - [Networking and access](docs/security/networking.md)
 - [Costs and stack lifecycle](docs/security/costs-and-lifecycle.md)

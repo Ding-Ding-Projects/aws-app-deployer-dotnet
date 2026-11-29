@@ -2,6 +2,7 @@ const routes = {
   home: "homeTemplate",
   "docs/ecr-publishing": "ecrTemplate",
   "docs/load-balanced-service": "serviceTemplate",
+  "docs/managed-deployments": "managedDeploymentsTemplate",
   "docs/aws-authentication": "authTemplate",
   "docs/networking": "networkTemplate",
   "docs/costs-and-lifecycle": "costTemplate",
@@ -16,6 +17,7 @@ const titles = {
   home: "Task guides",
   "docs/ecr-publishing": "Publish an image",
   "docs/load-balanced-service": "Create a service",
+  "docs/managed-deployments": "Review deployments",
   "docs/aws-authentication": "AWS profiles",
   "docs/networking": "Networking",
   "docs/costs-and-lifecycle": "Costs and lifecycle",
@@ -92,8 +94,8 @@ function updateProgress() {
   const saved = readProgress();
   for (const toggle of document.querySelectorAll(".read-toggle"))
     toggle.checked = saved.has(toggle.dataset.id);
-  const total = 6;
-  const done = ["home", "ecr", "service", "auth", "network", "cost"].filter(id => saved.has(id)).length;
+  const total = 7;
+  const done = ["home", "ecr", "service", "managed", "auth", "network", "cost"].filter(id => saved.has(id)).length;
   document.querySelector("#progressText").textContent = `${done} of ${total} guide groups marked read`;
   document.querySelector("#progressBar").style.width = `${Math.min(100, done / total * 100)}%`;
 }

@@ -206,7 +206,7 @@ table { width: 100%; border-collapse: collapse; font-size: 7pt; margin: 8pt 0 10
 thead { display: none; }
 tbody, table, tr { display: block; width: 100%; }
 tr { border: 1px solid #d7dee8; border-radius: 5pt; margin: 0 0 7pt; padding: 4pt 6pt; page-break-inside: avoid; }
-td, th { display: grid; grid-template-columns: 30% 1fr; gap: 5pt; border: 0; border-bottom: .4px solid #edf0f4; padding: 3pt 0; overflow-wrap: anywhere; word-break: break-word; vertical-align: top; }
+td, th { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 5pt; border: 0; border-bottom: .4px solid #edf0f4; padding: 3pt 0; overflow-wrap: anywhere; word-break: break-word; vertical-align: top; }
 td:last-child { border-bottom: 0; }
 td::before { content: attr(data-label); color: #46566d; font-weight: 700; }
 .doc-note { color: #687589; font-size: 7.5pt; margin-bottom: 10pt; }

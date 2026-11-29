@@ -14,6 +14,61 @@ public sealed class LoadBalancedStack
 {
     public string BuildTemplate() => Template;
 
+    public async Task<DeploymentResult> CheckHealthAsync(
+        AwsSession session,
+        ManagedDeployment deployment,
+        CancellationToken cancellationToken)
+    {
+        using var ecs = session.CreateEcsClient();
+        using var loadBalancing = session.CreateLoadBalancingClient();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        var services = await ecs.DescribeServicesAsync(new DescribeServicesRequest
+        {
+            Cluster = deployment.EcsClusterName,
+            Services = [deployment.EcsServiceName]
+        }, cancellationToken);
+        var failure = services.Failures.FirstOrDefault();
+        if (failure is not null)
+            throw new InvalidOperationException($"ECS could not inspect the recorded service '{deployment.EcsServiceName}': {failure.Reason ?? failure.Detail ?? "unknown reason"}.");
+        var service = services.Services.SingleOrDefault()
+            ?? throw new InvalidOperationException($"ECS did not return the recorded service '{deployment.EcsServiceName}'.");
+        var targetHealth = await loadBalancing.DescribeTargetHealthAsync(new DescribeTargetHealthRequest
+        {
+            TargetGroupArn = deployment.TargetGroupArn
+        }, cancellationToken);
+        var healthyTargets = targetHealth.TargetHealthDescriptions.Count(target =>
+            string.Equals(target.TargetHealth?.State?.Value, "healthy", StringComparison.OrdinalIgnoreCase));
+        var desiredCount = service.DesiredCount ?? 0;
+        var runningCount = service.RunningCount ?? 0;
+        var pendingCount = service.PendingCount ?? 0;
+        if (desiredCount == 0 || runningCount < desiredCount || pendingCount > 0 || healthyTargets < desiredCount)
+            throw new InvalidOperationException($"The recorded service is not currently healthy: {runningCount}/{desiredCount} tasks running, {pendingCount} pending, and {healthyTargets}/{desiredCount} healthy targets. The catalog was not updated with a successful health check.");
+
+        var healthUri = new UriBuilder(deployment.ServiceUrl)
+        {
+            Path = deployment.HealthCheckPath,
+            Query = string.Empty,
+            Fragment = string.Empty
+        }.Uri;
+        using var response = await http.GetAsync(healthUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var statusCode = (int)response.StatusCode;
+        if (statusCode is < 200 or > 399)
+            throw new InvalidOperationException($"The recorded service has {runningCount}/{desiredCount} tasks and {healthyTargets} healthy targets, but the application health endpoint returned HTTP {statusCode}. The catalog was not updated with a successful health check.");
+
+        return new DeploymentResult(
+            deployment.StackName,
+            deployment.Id,
+            deployment.ServiceUrl,
+            deployment.EcsClusterName,
+            deployment.EcsServiceName,
+            deployment.TargetGroupArn,
+            desiredCount,
+            runningCount,
+            healthyTargets,
+            statusCode,
+            DateTimeOffset.UtcNow);
+    }
+
     public async Task<DeploymentResult> CreateAsync(
         AwsSession session,
         DeploymentPlan plan,

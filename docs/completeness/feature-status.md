@@ -2,7 +2,7 @@
 
 This inventory tracks every catalogue item that applies to the desktop application, the public documentation website, or repository records. It records unfinished work explicitly and does not treat an inventory row as implementation evidence.
 
-The current WPF source builds through build.bat. Live AWS operation, built-interface inspection, public site deployment, wiki publication, installer packaging, and most required product behavior are not verified.
+The current WPF source contains ECR publishing, protected Fargate stack creation, post-deployment service and target-health checks, and source for a local deployment catalog. The latest catalog and Activity changes have not been built or exercised. Live AWS operation, built-interface inspection, public site deployment, wiki publication, installer packaging, and most required product behavior are not verified.
 
 | Ref | Capability | Applies to | State | Missing work |
 | --- | --- | --- | --- | --- |

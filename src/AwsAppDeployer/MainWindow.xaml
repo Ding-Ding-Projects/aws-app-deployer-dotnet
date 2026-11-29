@@ -196,7 +196,53 @@
                         </DockPanel></materialDesign:Card>
                     </StackPanel>
                 </Grid>
-                <Grid x:Name="ActivityView" Visibility="Collapsed"><materialDesign:Card Padding="24" VerticalAlignment="Top"><StackPanel><TextBlock Text="Recent activity" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="This initial release shows the live operation log on the deployment workspace. Deployment history, instance inventory, update, duplicate, and safe removal workflows remain in the completeness tracker." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,10,0,0"/></StackPanel></materialDesign:Card></Grid>
+                <Grid x:Name="ActivityView" Visibility="Collapsed">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <materialDesign:Card Padding="24" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Refresh" Padding="14,8" MinHeight="38" Click="RefreshDeployments_Click" />
+                                        <StackPanel>
+                                            <TextBlock Text="Managed deployments" FontSize="21" FontWeight="SemiBold" Foreground="#17243A" />
+                                            <TextBlock Text="This list contains only deployments created successfully by this local profile. It does not discover or adopt other AWS resources." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,18,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="CatalogState" Text="Loading local deployment history." Foreground="{StaticResource MutedText}" Margin="0,14,0,8" />
+                                    <ItemsControl x:Name="DeploymentList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="#DFE4EC" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,10" Background="#FBFCFE">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="SemiBold" Foreground="#17243A" />
+                                                            <TextBlock Text="{Binding ProfileName, StringFormat='Profile: {0}'}" Foreground="#485262" Margin="0,4,0,0" />
+                                                            <TextBlock Text="{Binding Region, StringFormat='Region: {0}'}" Foreground="#485262" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding ServiceUrl}" Foreground="#175A93" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                            <TextBlock Text="{Binding VerifiedAtUtc, StringFormat='Last health check: {0:u}'}" Foreground="{StaticResource MutedText}" Margin="0,4,0,0" />
+                                                            <TextBlock Text="{Binding RunningTaskCount, StringFormat='Running tasks: {0}'}" Foreground="{StaticResource MutedText}" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1">
+                                                            <Button Content="Check live health" VerticalAlignment="Top" Padding="14,8" MinHeight="38" Click="CheckDeploymentHealth_Click" Tag="{Binding}" />
+                                                            <Button Content="Open endpoint" VerticalAlignment="Top" Padding="14,8" MinHeight="38" Margin="0,8,0,0" Click="OpenDeployment_Click" Tag="{Binding ServiceUrl}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </materialDesign:Card>
+                            <materialDesign:Card Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Management scope" FontSize="17" FontWeight="SemiBold" Foreground="#17243A" />
+                                    <TextBlock Text="This release records successful deployments, checks live health for a recorded service, and opens its endpoint. Start, stop, restart, update, duplicate, log retrieval, and removal actions remain unavailable until each is implemented with ownership checks and live service-state verification." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </materialDesign:Card>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
                 <Grid x:Name="SettingsView" Visibility="Collapsed">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>

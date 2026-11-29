@@ -1,35 +1,51 @@
 # Closeout prompt
 
-Continue the full C# desktop deployment manager work in the public GitHub repository Ding-Ding-Projects/aws-app-deployer-dotnet.
+Continue the complete C# deployment manager requested for `Ding-Ding-Projects/aws-app-deployer-dotnet`. The product publishes container images to Amazon ECR and creates ECS Fargate services behind an Application Load Balancer. The requested product-specific title bar remains in scope. Apply every applicable item in the 121-row product inventory, keep genuinely inapplicable items with specific reasons, and never describe incomplete behavior as finished.
 
-## User goal
+## Source and current work
 
-Build a complete tool that can publish any containerized application to Amazon ECR and deploy it to ECS on Fargate behind an Application Load Balancer. The main workspace must support the complete deployment workflow. The title bar must identify the product and its image-to-service-to-endpoint workflow.
+- Public `main` and the live documentation source are at `6c9b995e74423f7505beecfc93d518fcc1a76bf7`.
+- Task ref `ai/feature/20261129-aws-deployer` is pushed through `eafb4b339929c5334726c4a1e8acbfc73e440081`.
+- The latest source changes are local and uncommitted. They add a local catalog for deployments created by the product, an Activity view that lists and opens saved endpoints, and a live ECS, target-group, and endpoint health action. A failed health check leaves the last successful catalog record unchanged. Start, stop, restart, update, duplicate, log retrieval, and removal remain unavailable.
+- The documentation PDF style now uses a shrinkable table value column. That source change has not been built. The prior PDF for `eafb4b339929c5334726c4a1e8acbfc73e440081` visibly cuts off the final character of the `REQ-005` title in the page 15 feature-status table. Rebuild the PDF after the next source commit and inspect that same page.
+- The public export review found that `docs/deployment/managed-deployments.md` differs from the sanitized output. Correct the file with the documented exporter and read back the diff before staging. No public push has occurred for the current changes.
 
-## Current source and delivery
+## Changed paths awaiting preservation
 
-- Public main and the live documentation source are based on 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
-- Task branch: ai/feature/20261129-aws-deployer. The latest committed source is f1d5c47dfc868f3f40543747f16b3daf7f988493; it is pushed to the task branch but not integrated into main.
-- At f5dba470daea596f3efffba43e97d97e6dc6b341 the application compile succeeded with 0 warnings and 0 errors, then the PDF step stopped because docs/api/README.md had no generated page. build-installer.bat exited 1 before installer packaging.
-- At ab53451680f377f0568505f54eb22784be422522 application compilation and site composition succeeded, but PDF generation stopped when the invoked PowerShell host could not resolve Get-FileHash. build-installer.bat exited 1 before PDF or installer outputs.
-- At a98962b7b70ba97393bf52a4231df0757adc6335 the PDF was generated with 149 articles, 5 prepared wiki pages, 1423367 bytes, and SHA-256 1BEA29A74C2D15322BEECCCB98CB56DCAD930DD534604CB41DE0B369E0709203. Installer packaging stopped with MSB5029 because the package-project restore omitted PublishFolder; no installer outputs were produced.
-- At f1d5c47dfc868f3f40543747f16b3daf7f988493 the PDF was generated with 149 articles and 5 prepared wiki pages, 1428248 bytes, SHA-256 405BEAD599A16477E5B35ABA70E6B941E5B50B7546D9C848072652930BCA0D6F. Installer restore stopped with NU1005 because RestorePackagesWithLockFile=false conflicted with an existing lockfile; no installer outputs were produced.
-- The previous successful source b5816f19b2c5bfef25020dfefb3400bcfd989c26 produced version 0.2.0 Setup.exe, RELEASES, and the full nupkg. Its hashes are in HANDOFF.md.
-- The current working tree contains a separate package-project lockfile, locked restore, and updated failure documentation. These changes have not been rebuilt.
-- Packaging restore reported SharpCompress security advisories and a DeltaCompressionDotNet compatibility warning. No mitigation has been verified.
-- The WPF source includes a branded top bar with ECR, ECS Fargate, load-balancer route chips, the current AWS region, and native caption controls.
-- The local top bar design reference is design/topbar-handoff.md. The design-board canvas was unavailable, so the reference is not a reviewed board and the built interface has not been inspected.
-- GitHub Pages is deployed at https://ding-ding-projects.github.io/aws-app-deployer-dotnet/. The repository homepage field matches. Complete article and wiki content is not verified, and the GitHub Wiki has no first page.
-- Most entries in the 121-item feature inventory remain unfinished. No feature is waived.
-- No AWS resources have been created. ECR publication and ECS service health have not been verified.
+- `CHANGELOG.md`
+- `CLOSEOUT_PROMPT.md`
+- `HANDOFF.md`
+- `README.md`
+- `ROADMAP.md`
+- `docs/completeness/feature-status.md`
+- `docs/deployment/README.md`
+- `docs/deployment/managed-deployments.md`
+- `docs/site/index.html`
+- `docs/site/site.js`
+- `docs/wiki/pending/service-deployment.md`
+- `scripts/build-docs-pdf.ps1`
+- `src/AwsAppDeployer/MainWindow.xaml`
+- `src/AwsAppDeployer/MainWindow.xaml.cs`
+- `src/AwsAppDeployer/Models/ManagedDeployment.cs`
+- `src/AwsAppDeployer/Services/DeploymentCatalog.cs`
+- `src/AwsAppDeployer/Services/LoadBalancedStack.cs`
 
-## Changed paths
+## Verification and remaining work
 
-Directory.Packages.props, .gitignore, CLOSEOUT_PROMPT.md, HANDOFF.md, README.md, ROADMAP.md, build-installer.bat, build.bat, download-dependencies.bat, design/README.md, design/topbar-handoff.md, docs/completeness/feature-status.md, docs/deployment/load-balanced-service.md, docs/features/appearance-and-layout/capability-015.md, docs/features/build-and-installation/capability-091.md, docs/features/build-and-installation/capability-096.md, docs/features/completeness-and-evidence/capability-070.md, docs/features/repository-records/capability-116.md, docs/features/status-reporting/capability-087.md, packaging/AwsAppDeployer.Package.csproj, packaging/AwsAppDeployer.Package.packages.lock.json, packaging/Squirrel.Tools.csproj, packaging/Squirrel.Tools.packages.lock.json, scripts/build-docs-pdf.ps1, scripts/compose-site.ps1, scripts/package-squirrel.ps1, src/AwsAppDeployer/AwsAppDeployer.csproj, src/AwsAppDeployer/MainWindow.xaml, src/AwsAppDeployer/MainWindow.xaml.cs, src/AwsAppDeployer/Models/DeploymentResult.cs, src/AwsAppDeployer/Services/AwsSession.cs, src/AwsAppDeployer/Services/LoadBalancedStack.cs, src/AwsAppDeployer/Services/StatusHub/README.md, src/AwsAppDeployer/Services/StatusHub/StatusHubClient.cs, src/AwsAppDeployer/Services/StatusHub/StatusHubClient.csproj, src/AwsAppDeployer/Services/StatusHub/StatusHubJson.cs, src/AwsAppDeployer/Services/StatusHub/StatusHubPrivateEmission.cs, src/AwsAppDeployer/Services/StatusHub/StatusHubProcess.cs, src/AwsAppDeployer/Services/StatusHub/StatusHubWorktreeReporter.cs, src/AwsAppDeployer/Services/StatusHub/StatusHubWorktrees.cs, src/AwsAppDeployer/Services/StatusHubReporter.cs, src/AwsAppDeployer/packages.lock.json, and src/AwsAppDeployer/Services/StatusHub/packages.lock.json.
+- The root build and Squirrel packaging completed for source `eafb4b339929c5334726c4a1e8acbfc73e440081`. The application compile reported zero warnings and zero errors. Those outputs do not verify the newer local source changes.
+- The PDF for that earlier source has 209 phone-size pages at 270 x 480 points, 149 documentation records including five prepared wiki pages, 149 named destinations, 296 resolved internal links, 123 external links, and zero invalid internal links. The contents begin on page 2. The visual issue described above remains open in the built PDF.
+- Package restore reported three moderate SharpCompress advisories and one DeltaCompressionDotNet compatibility warning. No mitigation is verified.
+- The feature inventory currently records 97 Incomplete, 6 Partial, 9 In progress, 2 Pending, 1 Conditional, 1 Dormant, and 5 Not applicable items. No waiver is recorded.
+- No AWS resources have been created. Installer installation and update behavior, live AWS operation, the built desktop interface, the complete feature inventory, public documentation deployment for the current changes, and GitHub Wiki publication remain incomplete or unverified.
+- The current ultra-speed feature-or-fix release pass does not run product tests, linters, static analysis, reviews, or application captures. The PDF page review is document-render inspection, not application acceptance.
+- The Status Hub record was not created because the Hub rejected the session update with HTTP 400, `Private emission metadata contains an unssupported field.` No retry of the unchanged request was made.
 
 ## Next steps
 
-1. Export and scan the updated public documentation, then preserve the separate package lockfile and locked restore.
-2. Rebuild from the exact next source commit, then verify the API page, PDF inventory and links, and Squirrel outputs.
-3. Integrate the completed task into public main, verify the live documentation and homepage, then publish the normal release assets.
-4. Keep unbuilt and unverified feature requirements visible. Do not claim visual acceptance, live AWS health, or installer operation without evidence.
+1. Finish the one-file public export correction, export every changed Markdown file, and run the complete publication-language scan before staging.
+2. Review the exact task-owned paths, stage only those files, create a bilingual public-safe preservation commit, push the task ref, and read back the exact SHA. Run the required global-instructions synchronization once after the push.
+3. Build `build-installer.bat` against the exact new source SHA. Read back the package and PDF artifacts and verify their hashes. Re-render PDF page 15 and confirm the full `REQ-005` title is visible.
+4. Continue the complete product scope. Keep all unfinished inventory items visible. Do not publish a release or call the application complete while the requested scope or required product items remain unfinished.
+5. Integrate completed work into public `main`, verify the GitHub Pages deployment and homepage field, publish the normal release with source-bound assets, and keep issue #1 and Discussion #2 current. No PR or current-source deployment exists yet.
+
+The last known project issue is open at https://github.com/Ding-Ding-Projects/aws-app-deployer-dotnet/issues/1. The rolling progress Discussion is https://github.com/Ding-Ding-Projects/aws-app-deployer-dotnet/discussions/2.

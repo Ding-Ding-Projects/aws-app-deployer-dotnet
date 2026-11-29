@@ -2,6 +2,10 @@
 
 ## Current source state
 
+- Current implementation candidate: `eafb4b339929c5334726c4a1e8acbfc73e440081`; the current worktree adds an unverified local deployment catalog and Activity view. This lane has not built, tested, captured, committed, or pushed that delta.
+- The catalog is intended to record only deployments created by the application after service, target-group, and endpoint health checks pass. It stores no AWS credentials. Activity opens the saved endpoint and has a live-health action for the recorded ECS service, target group, and endpoint. Only successful checks update the saved counts and timestamp. Start, stop, restart, update, duplicate, logs, and removal remain unimplemented.
+- The task-specific deployment guide, static documentation article, README, pending wiki source, roadmap, and this handoff have been updated for the catalog behavior and its limits. These documentation changes have not been composed or deployed.
+
 - Public repository: Ding-Ding-Projects/aws-app-deployer-dotnet.
 - Public main and the live documentation source are at 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
 - Task branch: ai/feature/20261129-aws-deployer.

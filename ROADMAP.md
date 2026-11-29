@@ -7,6 +7,8 @@
 - [ ] Add network discovery and preflight for VPCs, Availability Zones, subnet routes, NAT, and ECR endpoints.
 - [ ] Add safe stack update, drift review, recovery, and explicit removal workflows with cost and deletion confirmation.
 - [ ] Verify logs, service health, and deployment recovery from the built desktop application.
+- [ ] Build and verify local deployment history persistence, endpoint opening, catalog recovery, and an actual live status refresh. The current source writes only after successful deployment or a successful live health check; AWS behavior and persistence remain unverified.
+- [ ] Add instance lifecycle actions with ownership checks: start, stop, restart, update, duplicate, logs, and removal. The current Activity view lists locally recorded entries only.
 
 ## Required product coverage
 

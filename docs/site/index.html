@@ -30,6 +30,7 @@
       <p class="nav-heading" data-en="DEPLOYMENT" data-yue="部署">DEPLOYMENT</p>
       <a class="nav-link" href="#docs/ecr-publishing" data-en="Publish an image" data-yue="發佈映像">Publish an image</a>
       <a class="nav-link" href="#docs/load-balanced-service" data-en="Create a service" data-yue="建立服務">Create a service</a>
+      <a class="nav-link" href="#docs/managed-deployments" data-en="Review deployments" data-yue="檢視部署記錄">Review deployments</a>
       <p class="nav-heading" data-en="SECURITY" data-yue="安全">SECURITY</p>
       <a class="nav-link" href="#docs/aws-authentication" data-en="AWS profiles" data-yue="AWS 設定檔">AWS profiles</a>
       <a class="nav-link" href="#docs/networking" data-en="Networking" data-yue="網絡設定">Networking</a>
@@ -49,7 +50,7 @@
     </main>
     <aside class="right-rail" aria-label="On this page">
       <div class="rail-card"><p class="nav-heading">ON THIS PAGE</p><nav id="onThisPage"></nav></div>
-      <div class="rail-card progress-card"><p class="nav-heading">YOUR READING</p><p id="progressText">0 of 5 guides marked read</p><div class="progress-track"><span id="progressBar"></span></div><p class="small-note">Reading progress is saved in this browser only.</p><button id="resetProgress" class="text-button" type="button">Reset progress</button></div>
+      <div class="rail-card progress-card"><p class="nav-heading">YOUR READING</p><p id="progressText">0 of 7 guide groups marked read</p><div class="progress-track"><span id="progressBar"></span></div><p class="small-note">Reading progress is saved in this browser only.</p><button id="resetProgress" class="text-button" type="button">Reset progress</button></div>
     </aside>
   </div>
 
@@ -105,6 +106,18 @@
       <section><h2>Know the cancellation limit</h2><p>Cancellation stops local polling. If stack creation was already submitted, CloudFormation may continue. Inspect the AWS stack before retrying. Existing stacks cannot yet be updated, adopted, or removed by this build.</p></section>
       <div class="callout warning"><strong>Creation has a cost</strong><span>Charges may apply for the load balancer, running tasks, ECR storage, logs, and network egress. The confirmation step lists resource categories but does not estimate a price.</span></div>
       <section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="service"> Mark this guide as read</label></section>
+    </article>
+  </template>
+
+  <template id="managedDeploymentsTemplate">
+    <article class="article">
+      <p class="eyebrow">DEPLOYMENT / LOCAL HISTORY</p><h1>Review locally managed deployments</h1>
+      <p class="lede">The desktop application records a deployment after its service and endpoint checks succeed. The Activity view shows saved records without claiming that AWS health is current.</p>
+      <section><h2>What is saved</h2><p>The local catalog records the deployment stack identity, selected profile and region, image URI, network selections, service URL, task counts, and the last successful health-check time. AWS credentials are not saved in the catalog.</p></section>
+      <section><h2>Open an endpoint</h2><p>Choose Activity in the desktop application and select Open endpoint for a saved entry. The action opens its HTTP or HTTPS URL in the system browser.</p></section>
+      <section><h2>Understand the saved status</h2><p>Refresh reads local history only. Choose Check live health to query the recorded ECS service and target group, then request the saved health path through the endpoint. The catalog updates only after all health checks succeed. Start, stop, restart, update, duplicate, log retrieval, and removal are not implemented in this build.</p></section>
+      <div class="callout warning"><strong>Live service verification remains separate</strong><span>The current source has not been built or exercised against an AWS account. A saved health result is historical and does not establish current service availability until a new live check succeeds.</span></div>
+      <section class="reading-check"><label><input class="read-toggle" type="checkbox" data-id="managed"> Mark this guide as read</label></section>
     </article>
   </template>
 

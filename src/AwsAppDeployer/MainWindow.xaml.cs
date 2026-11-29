@@ -1,6 +1,7 @@
 using System.IO;
 using System.ComponentModel;
 using System.Reflection;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using Amazon.SecurityToken.Model;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
 {
     private readonly EcrPublisher _publisher = new(new DockerCli());
     private readonly LoadBalancedStack _stack = new();
+    private readonly DeploymentCatalog _deploymentCatalog = new();
     private readonly StatusHubReporter _statusHub;
     private CancellationTokenSource? _operationCancellation;
     private string? _verifiedImageUri;
@@ -114,7 +116,39 @@ public partial class MainWindow : Window
 
         await RunOperationAsync("Creating AWS deployment", async token =>
         {
-            var result = await _stack.CreateAsync(GetSession(), plan, AppendLog, token);
+            var session = GetSession();
+            var result = await _stack.CreateAsync(session, plan, AppendLog, token);
+            try
+            {
+                await _deploymentCatalog.SaveAsync(new ManagedDeployment(
+                    result.CloudFormationStackId,
+                    plan.ProjectName,
+                    session.ProfileName,
+                    session.RegionName,
+                    result.StackName,
+                    plan.ProjectName,
+                    plan.ImageUri,
+                    plan.ContainerPort,
+                    plan.HealthCheckPath,
+                    plan.VpcId,
+                    plan.PublicSubnetIds.ToArray(),
+                    plan.PrivateSubnetIds.ToArray(),
+                    plan.TlsCertificateArn,
+                    result.ServiceUrl,
+                    result.EcsClusterName,
+                    result.EcsServiceName,
+                    result.TargetGroupArn,
+                    result.DesiredTaskCount,
+                    result.RunningTaskCount,
+                    result.HealthyTargetCount,
+                    result.ApplicationHealthStatusCode,
+                    result.VerifiedAtUtc), token);
+                await RefreshDeploymentCatalogAsync(token);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                AppendLog($"Service health was verified, but local deployment history could not be saved: {exception.Message}");
+            }
             AppendLog($"Service health verified: {result.RunningTaskCount}/{result.DesiredTaskCount} tasks running, {result.HealthyTargetCount} healthy targets, HTTP {result.ApplicationHealthStatusCode}.");
             SetStatus("Service healthy", true);
             OperationState.Text = $"Verified endpoint: {result.ServiceUrl}";
@@ -201,6 +235,7 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        await RefreshDeploymentCatalogAsync();
         await _statusHub.InitializeAsync();
         UpdateStatusHubSurface();
         QueueStatusHubUpdate("Deployment workspace opened.", "Ready for account verification");
@@ -219,6 +254,69 @@ public partial class MainWindow : Window
         await _statusHub.InitializeAsync();
         await _statusHub.ReportAsync("Status Hub connection refreshed.", "Checking connection");
         UpdateStatusHubSurface();
+    }
+
+    private async void RefreshDeployments_Click(object sender, RoutedEventArgs e) => await RefreshDeploymentCatalogAsync();
+
+    private async Task RefreshDeploymentCatalogAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var deployments = await _deploymentCatalog.LoadAsync(cancellationToken);
+            DeploymentList.ItemsSource = deployments;
+            CatalogState.Text = deployments.Count == 0
+                ? "No locally recorded deployments yet. A deployment appears here only after the application health check succeeds."
+                : $"{deployments.Count} deployment record(s). Health reflects the last successful endpoint check at the recorded time; refresh does not query AWS. Use Deploy to perform a new live health check.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            CatalogState.Text = "Local deployment history could not be read. Existing catalog data was left unchanged.";
+            AppendLog($"Deployment history unavailable: {exception.Message}");
+        }
+    }
+
+    private void OpenDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string url } || !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            ShowError("The saved service address is not a valid HTTP or HTTPS URL.");
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            ShowError($"The service address could not be opened: {exception.Message}");
+        }
+    }
+
+    private async void CheckDeploymentHealth_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: ManagedDeployment deployment }) return;
+        await RunOperationAsync($"Checking {deployment.DisplayName}", async token =>
+        {
+            var result = await _stack.CheckHealthAsync(
+                AwsSession.Open(deployment.ProfileName, deployment.Region),
+                deployment,
+                token);
+            await _deploymentCatalog.SaveAsync(deployment with
+            {
+                DesiredTaskCount = result.DesiredTaskCount,
+                RunningTaskCount = result.RunningTaskCount,
+                HealthyTargetCount = result.HealthyTargetCount,
+                ApplicationHealthStatusCode = result.ApplicationHealthStatusCode,
+                VerifiedAtUtc = result.VerifiedAtUtc
+            }, token);
+            await RefreshDeploymentCatalogAsync(token);
+            AppendLog($"Live service health verified: {result.RunningTaskCount}/{result.DesiredTaskCount} tasks running, {result.HealthyTargetCount} healthy targets, HTTP {result.ApplicationHealthStatusCode}.");
+            OperationState.Text = $"Live health verified at {result.VerifiedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss zzz}.";
+            SetStatus("Service healthy", true);
+            QueueStatusHubUpdate("Live service health check completed.", "Service healthy");
+        });
     }
 
     private async void QueueStatusHubUpdate(string summary, string currentStep)
