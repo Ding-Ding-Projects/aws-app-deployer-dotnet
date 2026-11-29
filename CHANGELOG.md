@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Installer tool dependency security review
+
+- Reviewed the installer-tool package against official upstream metadata. Squirrel.Windows 2.0.1 pins SharpCompress 0.17.1 exactly; the official package and release listings show no newer Squirrel.Windows release. The pinned version is below the fixed versions for GHSA-fxh6-w476-hgr4 (0.21.0), GHSA-jp7f-grcv-6mjf (0.29), and GHSA-6c8g-7p36-r338 (0.48.0). No supported package update path is available. The exact dependency was not overridden and warnings were not suppressed. Security verification remains incomplete pending a supported upstream package update or documented resolution. The separate DeltaCompressionDotNet compatibility warning remains open.
+- Official references: [NuGet package metadata](https://www.nuget.org/packages/squirrel.windows), [Squirrel.Windows releases](https://github.com/Squirrel/Squirrel.Windows/releases), [GHSA-fxh6-w476-hgr4](https://github.com/advisories/GHSA-fxh6-w476-hgr4), [GHSA-jp7f-grcv-6mjf](https://github.com/advisories/GHSA-jp7f-grcv-6mjf), and [GHSA-6c8g-7p36-r338](https://github.com/advisories/GHSA-6c8g-7p36-r338).
+- 已按官方上游資料檢視安裝工具套件。Squirrel.Windows 2.0.1 精確鎖定 SharpCompress 0.17.1；官方套件及發布清單未見較新 Squirrel.Windows 發布。鎖定版本低於三項公告的修正版本：GHSA-fxh6-w476-hgr4（0.21.0）、GHSA-jp7f-grcv-6mjf（0.29）及 GHSA-6c8g-7p36-r338（0.48.0）。目前沒有受支援的套件更新方式。沒有覆寫精確相依版本或隱藏警告。安全驗證維持未完成，等待受支援的上游套件更新或正式解決方案。DeltaCompressionDotNet 相容性警告亦仍未處理。
+
 ### Deployment activity and records
 
 - Added a local catalog for deployments created by the application. A deployment is recorded only after the service, load-balancer targets, and application health endpoint pass their checks. The catalog stores deployment details and the last successful health result, not AWS credentials.

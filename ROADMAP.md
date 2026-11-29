@@ -21,7 +21,7 @@
 - [ ] Deliver and verify the public documentation website, complete articles, wiki content, internal navigation, and the repository homepage address.
 - [ ] Generate and verify a phone-size documentation PDF from the same reviewed documentation source, including its linked contents, every article and prepared wiki page, and all internal links.
 - [ ] Verify the setup wizard, Squirrel installer, app update path, build companion, and all required deployment forms.
-- [ ] Resolve the transitive installer-tool advisories and prove the final installer dependency inventory.
+- [ ] Resolve the installer-tool security blocker and complete dependency verification. `squirrel.windows` 2.0.1 pins `SharpCompress` 0.17.1 exactly; the official package/release listings show no newer Squirrel.Windows release, while three advisories are fixed only in later SharpCompress versions. Do not override the exact dependency or suppress warnings. Wait for a supported upstream package update or documented resolution; installation, update, uninstall, and security verification remain incomplete. 解決安裝工具安全阻礙並完成相依清單核實。`squirrel.windows` 2.0.1 精確鎖定 `SharpCompress` 0.17.1；官方套件及發布清單未見較新 Squirrel.Windows 發布，而三項安全公告只在較新 SharpCompress 版本修正。不可覆寫精確相依版本或隱藏警告。待上游提供受支援套件更新或正式解決方案；安裝、更新、解除安裝及安全驗證仍未完成。
 - [ ] Verify actual Status Hub integration, release publication, and required evidence.
 
 ## Release and recovery
