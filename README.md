@@ -28,7 +28,7 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. The installer path has not yet been verified in this workspace. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
+Run `build.bat` for the desktop build. Run `build-installer.bat` to build and package the Squirrel.Windows installer. Version 0.1.0 produced `Setup.exe`, `RELEASES`, and a full package in the local build output. Installation, launch, update, and uninstall behavior remain unverified. The packaging tool has a transitive dependency with unresolved security advisories, recorded in `HANDOFF.md` and `ROADMAP.md`.
 
 ## Design and verification
 

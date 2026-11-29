@@ -30,7 +30,7 @@ public partial class MainWindow : Window
         var selected = ProfileBox.Text;
         ProfileBox.ItemsSource = AwsSession.GetProfiles();
         if (!string.IsNullOrWhiteSpace(selected)) ProfileBox.Text = selected;
-        else if (ProfileBox.Items.Count > 0) ProfileBox.SelectedIndex = 0;
+        else ProfileBox.SelectedItem = null;
     }
 
     private async void VerifyAccess_Click(object sender, RoutedEventArgs e)

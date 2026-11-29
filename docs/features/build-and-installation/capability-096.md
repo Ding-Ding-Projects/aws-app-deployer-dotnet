@@ -6,7 +6,7 @@
 
 ## What remains
 
-A packaging script exists. The installer has not been built or inspected, and its Squirrel tool dependency has unresolved advisories.
+Setup.exe, RELEASES, and the version 0.1.0 full package were produced locally. Installation, launch, update, uninstall, and security verification remain open. The Squirrel packaging tool restores SharpCompress 0.17.1, which has unresolved advisories.
 
 ## Completion evidence
 

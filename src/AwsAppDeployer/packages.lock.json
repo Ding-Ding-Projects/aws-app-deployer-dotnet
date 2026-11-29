@@ -57,12 +57,6 @@
           "Microsoft.Xaml.Behaviors.Wpf": "1.1.142"
         }
       },
-      "Microsoft.NET.ILLink.Tasks": {
-        "type": "Direct",
-        "requested": "[10.0.9, )",
-        "resolved": "10.0.9",
-        "contentHash": "4Iw41e2h7I4t70SJcX2GCmbyKJIlA273Cfm9RJMM050/3VBejGAG1KcthP5Z2L6SQcbfbf6BhNWO26+ZG+GzMg=="
-      },
       "AWSSDK.Core": {
         "type": "Transitive",
         "resolved": "4.1.1.2",
@@ -92,7 +86,6 @@
         "resolved": "11.0.0",
         "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
       }
-    },
-    "net10.0-windows7.0/win-x64": {}
+    }
   }
 }

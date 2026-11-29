@@ -6,7 +6,7 @@
 
 ## What remains
 
-build.bat completed successfully. Installer entrypoint and fresh-host dependency acquisition remain unverified.
+build.bat and build-installer.bat 0.1.0 completed on this host. Fresh-host dependency acquisition and installer installation verification remain open.
 
 ## Completion evidence
 

@@ -12,11 +12,12 @@
 ## Security and verification
 
 - The app dependency restore is clean after moving Squirrel.Windows out of the runtime project.
-- The optional Squirrel.Windows 2.0.1 packaging tool restores SharpCompress 0.17.1, which produced NuGet NU1902 warnings for GHSA-6c8g-7p36-r338, GHSA-fxh6-w476-hgr4, and GHSA-jp7f-grcv-6mjf. No mitigation is verified. Installer packaging remains unverified.
+- `build-installer.bat 0.1.0` produced `Setup.exe`, `RELEASES`, and `AwsAppDeployer-0.1.0-full.nupkg`. Installation, launch, update, and uninstall behavior remain unverified.
+- The optional Squirrel.Windows 2.0.1 packaging tool restores SharpCompress 0.17.1, which produced NuGet NU1902 warnings for GHSA-6c8g-7p36-r338, GHSA-fxh6-w476-hgr4, and GHSA-jp7f-grcv-6mjf. No mitigation is verified. The app runtime does not reference Squirrel.Windows.
 - The first app build failed on source compilation errors. Those were repaired; the latest build completed with 0 warnings and 0 errors.
 - No application test suite has been run. No built-interface screenshots or runtime AWS acceptance exists.
 - The public-language scan currently sees zero tracked files because the first source commit has not been created. Scan the complete staged tree before the first commit and before each push.
 
 ## Remaining work
 
-The full the global-memory repository feature inventory is not implemented. The complete status list is in `docs/completeness/feature-status.md`; public docs hosting, the GitHub wiki, design-board review, installer security, actual AWS deployment, release workflows, and most application settings and tools remain incomplete.
+The full product feature inventory is not implemented. The complete status list is in `docs/completeness/feature-status.md`; public docs hosting, the GitHub wiki, design-board review, installer security, actual AWS deployment, release workflows, and most application settings and tools remain incomplete.
