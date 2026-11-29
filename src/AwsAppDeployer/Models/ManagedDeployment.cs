@@ -22,4 +22,5 @@ public sealed record ManagedDeployment(
     int RunningTaskCount,
     int HealthyTargetCount,
     int ApplicationHealthStatusCode,
-    DateTimeOffset VerifiedAtUtc);
+    DateTimeOffset VerifiedAtUtc,
+    int ResumeTaskCount = 0);

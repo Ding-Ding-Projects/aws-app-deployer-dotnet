@@ -2,13 +2,13 @@
 
 ## Core deployment workflow
 
-- [ ] Rebuild and package the corrected task candidate through the root entrypoints. `build-installer.bat` for `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9` exited 1 with 21 compiler errors and 0 warnings because `DeploymentCatalog.cs` lacked `using System.IO;`. That directive has been added locally. No PDF or installer outputs were produced for the failed candidate; build the corrected source before claiming package output.
+- [ ] Rebuild and package the current table-wrapping correction through the root entrypoints. Source `801f538ff2fdf397c1f80bb5d2d869659e75c2b9` compiled and packaged successfully, but its 212-page PDF (270 x 480 points, 150 named destinations, 298 internal links, 123 external links, 1,449,802 bytes, SHA-256 `681F5E87C6A6F7BC81D75352CFD288C1D828E7E625F51169CF3FB2B1B4EE8C62`) still clips the final character of the `REQ-005` title on page 16. The HTML transform now wraps original cell nodes in a shrinkable value container. Rebuild and confirm the PDF before marking this layout item complete.
+- [ ] Build and verify the configurable desired task count. Source accepts 1 to 10 Fargate tasks and includes the selection in deployment review; compiled and live AWS behavior remain unverified.
 - [ ] Verify new ECS/Fargate service creation, public load-balancer routing, target health, HTTPS redirect, and rollback using a real deployment.
 - [ ] Add network discovery and preflight for VPCs, Availability Zones, subnet routes, NAT, and ECR endpoints.
-- [ ] Add safe stack update, drift review, recovery, and explicit removal workflows with cost and deletion confirmation.
-- [ ] Verify logs, service health, and deployment recovery from the built desktop application.
+- [ ] Verify logs, service health, cancellation, and deployment recovery from the built desktop application.
 - [ ] Build and verify local deployment history persistence, endpoint opening, catalog recovery, and an actual live status refresh. The current source writes only after successful deployment or a successful live health check; AWS behavior and persistence remain unverified.
-- [ ] Add instance lifecycle actions with ownership checks: start, stop, restart, update, duplicate, logs, and removal. The current Activity view lists locally recorded entries only.
+- [ ] Build and verify catalog-owned start, stop, restart, same-stack image update, duplicate-as-new, recent log retrieval, and confirmation-gated removal. Source checks saved CloudFormation, ECS service, target-group, and log-group identifiers before enabling actions; live operation, cancellation, rollback, and deletion behavior remain unverified. Drift review and broader recovery are not implemented. 建置後驗證只針對目錄內部署的啟動、停止、重新啟動、同一堆疊映像更新、複製為新部署、近期日誌檢視及確認後移除；即時操作、取消、回滾及刪除行為尚未驗證，漂移檢查及更完整的復原流程仍未實作。
 
 ## Required product coverage
 

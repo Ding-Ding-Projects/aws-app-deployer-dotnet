@@ -5,6 +5,7 @@ public sealed record DeploymentPlan(
     string ProjectName,
     string ImageUri,
     int ContainerPort,
+    int DesiredTaskCount,
     string HealthCheckPath,
     string VpcId,
     IReadOnlyList<string> PublicSubnetIds,
@@ -21,6 +22,8 @@ public sealed record DeploymentPlan(
             throw new InvalidOperationException("Publish an image to ECR before deploying.");
         if (ContainerPort is < 1 or > 65535)
             throw new InvalidOperationException("Container port must be between 1 and 65535.");
+        if (DesiredTaskCount is < 1 or > 10)
+            throw new InvalidOperationException("Desired task count must be between 1 and 10.");
         if (!HealthCheckPath.StartsWith("/", StringComparison.Ordinal))
             throw new InvalidOperationException("Health check path must start with '/'.");
         if (string.IsNullOrWhiteSpace(VpcId))

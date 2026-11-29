@@ -207,6 +207,7 @@ thead { display: none; }
 tbody, table, tr { display: block; width: 100%; }
 tr { border: 1px solid #d7dee8; border-radius: 5pt; margin: 0 0 7pt; padding: 4pt 6pt; page-break-inside: avoid; }
 td, th { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 5pt; border: 0; border-bottom: .4px solid #edf0f4; padding: 3pt 0; overflow-wrap: anywhere; word-break: break-word; vertical-align: top; }
+.cell-value { display: block; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 td:last-child { border-bottom: 0; }
 td::before { content: attr(data-label); color: #46566d; font-weight: 700; }
 .doc-note { color: #687589; font-size: 7.5pt; margin-bottom: 10pt; }
@@ -230,7 +231,13 @@ foreach ($record in $orderedRecords) {
 document.querySelectorAll("table").forEach(function(table) {
   var headers = Array.prototype.map.call(table.querySelectorAll("thead th"), function(cell) { return cell.textContent.trim(); });
   table.querySelectorAll("tbody tr").forEach(function(row) {
-    row.querySelectorAll("td").forEach(function(cell, index) { cell.setAttribute("data-label", headers[index] || "Value"); });
+    row.querySelectorAll("td").forEach(function(cell, index) {
+      cell.setAttribute("data-label", headers[index] || "Value");
+      var value = document.createElement("div");
+      value.className = "cell-value";
+      while (cell.firstChild) value.appendChild(cell.firstChild);
+      cell.appendChild(value);
+    });
   });
 });
 </script></body></html>

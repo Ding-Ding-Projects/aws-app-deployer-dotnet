@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** The last successful root build and installer packaging, at source `b5816f19b2c5bfef25020dfefb3400bcfd989c26`, produced version 0.2.0 with ECR publishing, ECS Fargate service creation, target-health polling, and a branded deployment title bar. Candidate `f5dba470daea596f3efffba43e97d97e6dc6b341` compiled with 0 warnings and 0 errors, then its PDF step stopped because `docs/api/README.md` had no generated page. Candidate `ab53451680f377f0568505f54eb22784be422522` composed the site and compiled the application, but PDF hashing stopped when the invoked PowerShell host could not resolve `Get-FileHash`. Candidate `a98962b7b70ba97393bf52a4231df0757adc6335` generated the PDF with 149 articles and 5 prepared wiki pages, then stopped in installer restore with MSB5029. The current working tree fixes that package restore and still needs a source-bound rebuild. Candidate `f1d5c47dfc868f3f40543747f16b3daf7f988493` also generated the PDF, then stopped with NU1005 because the package lock setting conflicted with an existing lock file. The current package-project lock path is being corrected. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
+**Development status:** Root build and installer packaging succeeded at source `801f538ff2fdf397c1f80bb5d2d869659e75c2b9`. Its 212-page phone-size PDF is 270 x 480 points, has 150 named destinations, 298 internal links, and 123 external links, and is 1,449,802 bytes with SHA-256 `681F5E87C6A6F7BC81D75352CFD288C1D828E7E625F51169CF3FB2B1B4EE8C62`. Page 16 still clips the final character of the `REQ-005` title. The current unbuilt source adds the PDF wrapping correction, configurable task count, catalog-owned lifecycle actions, and CloudWatch Logs support. No AWS resources have been created. The 121-item feature coverage record still contains many incomplete requirements.
 
 ## Quick start
 
@@ -11,12 +11,14 @@ AWS App Deployer is a C# Windows desktop tool for copying container images into 
 3. Start the application from `src/AwsAppDeployer/bin/Release/net10.0-windows/AwsAppDeployer.exe`.
 4. Verify the AWS profile and region, then build from a local `Dockerfile` or enter an image reference that Docker can pull.
 5. Publish the image to a private ECR repository.
-6. Enter one VPC, at least two public load-balancer subnets, at least two separate private task subnets, the container port, and the health-check path.
+6. Enter one VPC, at least two public load-balancer subnets, at least two separate private task subnets, the container port, the health-check path, and a desired count from 1 to 10 tasks.
 7. Review the billable resources and confirm stack creation. Use an ACM certificate to enable HTTPS and redirect HTTP to HTTPS.
 
 Successful service health checks are recorded in a local catalog under Activity. The catalog is limited to deployments created by this application; it does not discover or adopt resources. Use **Check live health** to refresh a saved entry through its selected profile, ECS service, target group, and endpoint. See the [managed deployment guide](docs/deployment/managed-deployments.md).
 
-The initial release supports creating a new CloudFormation stack. It does not update, adopt, or remove existing stacks. Cancellation stops local monitoring, but a stack already submitted to CloudFormation may continue. Inspect its status before retrying.
+New deployments create dedicated CloudFormation stacks; existing stacks are never discovered or adopted. Activity enables start, stop, restart, image update, duplicate-as-new, recent log retrieval, and removal only after the exact catalog-owned stack, ECS service, target group, and current service state are verified. Removal requires a confirmation naming the deployment and stack resources, retains the ECR repository and image, and removes the local catalog entry only after CloudFormation confirms deletion. Cancellation can stop local monitoring while an AWS update or deletion continues, so refresh and inspect the saved record before retrying.
+
+新部署會建立獨立的 CloudFormation 堆疊，不會搜尋或接管其他資源。Activity 只會在本機記錄的堆疊、ECS 服務、目標群組及即時狀態核對成功後，才提供啟動、停止、重新啟動、更新映像、複製為新部署、檢視近期日誌及移除操作。移除前會列明部署名稱和資源，並保留 ECR 儲存庫及映像；只有確認堆疊刪除後才會移除本機記錄。取消本機監察時，AWS 更新或刪除仍可能繼續，因此重試前應重新整理並檢查記錄。
 
 ## Guides
 

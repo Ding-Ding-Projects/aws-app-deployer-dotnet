@@ -2,6 +2,7 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.Runtime.CredentialManagement;
 using Amazon.CloudFormation;
+using Amazon.CloudWatchLogs;
 using Amazon.ECR;
 using Amazon.SecurityToken;
 using Amazon.ECS;
@@ -52,5 +53,6 @@ public sealed class AwsSession
     public IAmazonECS CreateEcsClient() => new AmazonECSClient(_credentials, Region);
     public IAmazonElasticLoadBalancingV2 CreateLoadBalancingClient() => new AmazonElasticLoadBalancingV2Client(_credentials, Region);
     public IAmazonCloudFormation CreateCloudFormationClient() => new AmazonCloudFormationClient(_credentials, Region);
+    public IAmazonCloudWatchLogs CreateCloudWatchLogsClient() => new AmazonCloudWatchLogsClient(_credentials, Region);
     public IAmazonSecurityTokenService CreateStsClient() => new AmazonSecurityTokenServiceClient(_credentials, Region);
 }

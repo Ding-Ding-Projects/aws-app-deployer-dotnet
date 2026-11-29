@@ -16,10 +16,13 @@ public partial class MainWindow : Window
 {
     private readonly EcrPublisher _publisher = new(new DockerCli());
     private readonly LoadBalancedStack _stack = new();
+    private readonly ManagedDeploymentManager _deploymentManager = new();
     private readonly DeploymentCatalog _deploymentCatalog = new();
     private readonly StatusHubReporter _statusHub;
     private CancellationTokenSource? _operationCancellation;
     private string? _verifiedImageUri;
+    private string? _verifiedImageProfileName;
+    private string? _verifiedImageRegion;
 
     public MainWindow()
     {
@@ -77,10 +80,14 @@ public partial class MainWindow : Window
     {
         await RunOperationAsync("Publishing image to ECR", async token =>
         {
-            var image = await _publisher.PublishAsync(GetSession(), RepositoryBox.Text, ImageTagBox.Text,
+            var session = GetSession();
+            var image = await _publisher.PublishAsync(session, RepositoryBox.Text, ImageTagBox.Text,
                 BuildContextBox.Text, SourceImageBox.Text, AppendLog, token);
             _verifiedImageUri = image;
+            _verifiedImageProfileName = session.ProfileName;
+            _verifiedImageRegion = session.RegionName;
             ImageUriBox.Text = image;
+            await RefreshDeploymentCatalogAsync(token);
             AppendLog("ECR push completed. The image is ready for deployment review.");
             OperationState.Text = $"Image published: {image}";
             SetStatus("Image published", true);
@@ -93,6 +100,12 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_verifiedImageUri))
         {
             MessageBox.Show(this, "Publish an image to ECR first. The deployment uses the image produced by the last successful publish operation.", "Image required", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!string.Equals(ProfileBox.Text.Trim(), _verifiedImageProfileName, StringComparison.Ordinal) ||
+            !string.Equals(RegionBox.Text.Trim(), _verifiedImageRegion, StringComparison.Ordinal))
+        {
+            ShowError("The selected profile and region differ from the image publication context. Verify access and publish the image again for the deployment account and region.");
             return;
         }
 
@@ -111,7 +124,7 @@ public partial class MainWindow : Window
         var protocolNote = string.IsNullOrWhiteSpace(plan.TlsCertificateArn)
             ? "No certificate was supplied, so the endpoint will use HTTP."
             : "The supplied ACM certificate enables HTTPS and redirects HTTP to HTTPS.";
-        var message = $"A new CloudFormation stack will create an internet-facing load balancer and Fargate tasks in private subnets. It also creates an ECS cluster, execution role, security groups, target group, listener, task definition, and log group. Stack termination protection will be enabled.\n\n{protocolNote}\n\nAWS charges may apply for the load balancer, running tasks, logs, and network egress. Private subnet routes must provide NAT or ECR VPC endpoint access. No existing stack will be updated or deleted.\n\nCreate stack '{plan.StackName}' in {RegionBox.Text.Trim()}?";
+        var message = $"A new CloudFormation stack will create an internet-facing load balancer and {plan.DesiredTaskCount} Fargate task(s) in private subnets. It also creates an ECS cluster, execution role, security groups, target group, listener, task definition, and log group. Stack termination protection will be enabled.\n\n{protocolNote}\n\nAWS charges may apply for the load balancer, each running task, logs, and network egress. Private subnet routes must provide NAT or ECR VPC endpoint access. No existing stack will be updated or deleted.\n\nCreate stack '{plan.StackName}' in {RegionBox.Text.Trim()}?";
         if (MessageBox.Show(this, message, "Review billable AWS resources", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
 
         await RunOperationAsync("Creating AWS deployment", async token =>
@@ -142,7 +155,8 @@ public partial class MainWindow : Window
                     result.RunningTaskCount,
                     result.HealthyTargetCount,
                     result.ApplicationHealthStatusCode,
-                    result.VerifiedAtUtc), token);
+                    result.VerifiedAtUtc,
+                    result.DesiredTaskCount), token);
                 await RefreshDeploymentCatalogAsync(token);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -163,7 +177,8 @@ public partial class MainWindow : Window
     {
         var projectName = ProjectNameBox.Text.Trim().ToLowerInvariant();
         if (!int.TryParse(ContainerPortBox.Text, out var port)) throw new InvalidOperationException("Enter a numeric container port.");
-        return new DeploymentPlan($"{projectName}-service", projectName, imageUri, port,
+        if (!int.TryParse(DesiredTaskCountBox.Text, out var desiredTaskCount)) throw new InvalidOperationException("Enter a whole-number Fargate task count between 1 and 10.");
+        return new DeploymentPlan($"{projectName}-service", projectName, imageUri, port, desiredTaskCount,
             string.IsNullOrWhiteSpace(HealthPathBox.Text) ? "/" : HealthPathBox.Text.Trim(), VpcBox.Text.Trim(),
             SplitSubnetIds(PublicSubnetsBox.Text), SplitSubnetIds(PrivateSubnetsBox.Text), CertificateBox.Text.Trim());
     }
@@ -216,6 +231,7 @@ public partial class MainWindow : Window
         DeployButton.IsEnabled = !busy;
         ProfileBox.IsEnabled = !busy;
         RegionBox.IsEnabled = !busy;
+        ActivityView.IsEnabled = !busy;
         if (busy) SetStatus(label, false);
     }
 
@@ -263,10 +279,64 @@ public partial class MainWindow : Window
         try
         {
             var deployments = await _deploymentCatalog.LoadAsync(cancellationToken);
-            DeploymentList.ItemsSource = deployments;
             CatalogState.Text = deployments.Count == 0
                 ? "No locally recorded deployments yet. A deployment appears here only after the application health check succeeds."
-                : $"{deployments.Count} deployment record(s). Health reflects the last successful endpoint check at the recorded time; refresh does not query AWS. Use Deploy to perform a new live health check.";
+                : "Checking the exact saved stack, ECS service, target group, and current service state before enabling actions.";
+            var cards = new List<ManagedDeploymentCard>(deployments.Count);
+            foreach (var deployment in deployments)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                AwsSession? session = null;
+                try
+                {
+                    session = AwsSession.Open(deployment.ProfileName, deployment.Region);
+                    var inspection = await _deploymentManager.InspectAsync(
+                        session,
+                        deployment,
+                        cancellationToken);
+                    var hasNewImage = !string.IsNullOrWhiteSpace(_verifiedImageUri) &&
+                                      !string.Equals(_verifiedImageUri, deployment.ImageUri, StringComparison.Ordinal) &&
+                                      string.Equals(_verifiedImageProfileName, deployment.ProfileName, StringComparison.Ordinal) &&
+                                      string.Equals(_verifiedImageRegion, deployment.Region, StringComparison.Ordinal);
+                    cards.Add(ManagedDeploymentManager.ToCard(inspection, hasNewImage));
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    var deletionConfirmed = false;
+                    if (session is not null)
+                    {
+                        try
+                        {
+                            deletionConfirmed = await _deploymentManager.IsStackDeletionConfirmedAsync(session, deployment, cancellationToken);
+                        }
+                        catch
+                        {
+                            deletionConfirmed = false;
+                        }
+                    }
+
+                    cards.Add(deletionConfirmed
+                        ? new ManagedDeploymentCard(
+                            deployment,
+                            "Stack deletion confirmed",
+                            "The exact saved CloudFormation stack is absent or deleted. Only the local catalog entry remains.",
+                            false, false, false, false, false, false, true, true)
+                        : new ManagedDeploymentCard(
+                            deployment,
+                            "Actions unavailable",
+                            $"Ownership or live state could not be verified: {exception.GetBaseException().Message}",
+                            false, false, false, false, false, false, false, false));
+                }
+            }
+
+            DeploymentList.ItemsSource = cards;
+            CatalogState.Text = deployments.Count == 0
+                ? "No locally recorded deployments yet. A deployment appears here only after the application health check succeeds."
+                : $"{deployments.Count} local record(s). Actions are enabled only when current stack, service, target-group, and application state match the saved identifiers.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -299,23 +369,342 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: ManagedDeployment deployment }) return;
         await RunOperationAsync($"Checking {deployment.DisplayName}", async token =>
         {
-            var result = await _stack.CheckHealthAsync(
+            var inspection = await _deploymentManager.InspectAsync(
                 AwsSession.Open(deployment.ProfileName, deployment.Region),
                 deployment,
                 token);
-            await _deploymentCatalog.SaveAsync(deployment with
-            {
-                DesiredTaskCount = result.DesiredTaskCount,
-                RunningTaskCount = result.RunningTaskCount,
-                HealthyTargetCount = result.HealthyTargetCount,
-                ApplicationHealthStatusCode = result.ApplicationHealthStatusCode,
-                VerifiedAtUtc = result.VerifiedAtUtc
-            }, token);
+            if (inspection.CurrentDesiredTaskCount <= 0 || inspection.RunningTaskCount < inspection.CurrentDesiredTaskCount ||
+                inspection.PendingTaskCount != 0 || inspection.HealthyTargetCount < inspection.CurrentDesiredTaskCount ||
+                inspection.ApplicationHealthStatusCode is not (>= 200 and <= 399))
+                throw new InvalidOperationException("The recorded service did not pass the current task, target-group, and endpoint checks. The previous successful catalog record was preserved.");
+            await SaveInspectionAsync(deployment, inspection, true, cancellationToken: token);
             await RefreshDeploymentCatalogAsync(token);
-            AppendLog($"Live service health verified: {result.RunningTaskCount}/{result.DesiredTaskCount} tasks running, {result.HealthyTargetCount} healthy targets, HTTP {result.ApplicationHealthStatusCode}.");
-            OperationState.Text = $"Live health verified at {result.VerifiedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss zzz}.";
+            AppendLog($"Live service health verified: {inspection.RunningTaskCount}/{inspection.CurrentDesiredTaskCount} tasks running, {inspection.HealthyTargetCount} healthy targets, HTTP {inspection.ApplicationHealthStatusCode}.");
+            OperationState.Text = $"Live health verified at {inspection.CheckedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss zzz}.";
             SetStatus("Service healthy", true);
             QueueStatusHubUpdate("Live service health check completed.", "Service healthy");
+        });
+    }
+
+    private async Task SaveInspectionAsync(
+        ManagedDeployment deployment,
+        ManagedDeploymentInspection inspection,
+        bool healthVerified,
+        string? imageUri = null,
+        CancellationToken cancellationToken = default)
+    {
+        var resumeCount = inspection.CurrentDesiredTaskCount > 0
+            ? inspection.CurrentDesiredTaskCount
+            : Math.Max(deployment.ResumeTaskCount, Math.Max(deployment.DesiredTaskCount, 1));
+        await _deploymentCatalog.SaveAsync(deployment with
+        {
+            ImageUri = imageUri ?? deployment.ImageUri,
+            DesiredTaskCount = inspection.CurrentDesiredTaskCount,
+            ResumeTaskCount = resumeCount,
+            RunningTaskCount = inspection.RunningTaskCount,
+            HealthyTargetCount = inspection.HealthyTargetCount,
+            ApplicationHealthStatusCode = healthVerified ? inspection.ApplicationHealthStatusCode ?? 0 : 0,
+            VerifiedAtUtc = healthVerified ? inspection.CheckedAtUtc : deployment.VerifiedAtUtc
+        }, cancellationToken);
+    }
+
+    private static ManagedDeployment? GetDeployment(object sender) =>
+        (sender as FrameworkElement)?.Tag as ManagedDeployment;
+
+    private static bool ConfirmAction(string prompt, string title) =>
+        MessageBox.Show(prompt, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    private async Task<ManagedDeploymentInspection?> ReadCurrentStateBeforeOfferAsync(ManagedDeployment deployment)
+    {
+        if (_operationCancellation is not null) return null;
+        try
+        {
+            return await _deploymentManager.InspectAsync(
+                AwsSession.Open(deployment.ProfileName, deployment.Region),
+                deployment,
+                CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            ShowError($"Ownership or current service state could not be verified, so no action is available: {exception.GetBaseException().Message}");
+            await RefreshDeploymentCatalogAsync();
+            return null;
+        }
+    }
+
+    private async void StartDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        var deployment = GetDeployment(sender);
+        if (deployment is null) return;
+        var live = await ReadCurrentStateBeforeOfferAsync(deployment);
+        if (live is null) return;
+        var card = ManagedDeploymentManager.ToCard(live, hasNewImage: false);
+        if (!card.CanStart)
+        {
+            ShowError("The latest verified state does not allow starting this deployment.");
+            await RefreshDeploymentCatalogAsync();
+            return;
+        }
+        if (!ConfirmAction($"Start '{deployment.DisplayName}' with {deployment.ResumeTaskCount} Fargate task(s)? Running tasks add compute and network charges.", "Confirm service start")) return;
+        await RunDeploymentLifecycleAsync(deployment, "Starting service", async (session, token) =>
+        {
+            var state = await _deploymentManager.StartAsync(session, deployment, AppendLog, token);
+            await SaveInspectionAsync(deployment, state, true, cancellationToken: token);
+            return state;
+        });
+    }
+
+    private async void StopDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        var deployment = GetDeployment(sender);
+        if (deployment is null) return;
+        var live = await ReadCurrentStateBeforeOfferAsync(deployment);
+        if (live is null) return;
+        if (!ManagedDeploymentManager.ToCard(live, hasNewImage: false).CanStop)
+        {
+            ShowError("The latest verified state does not allow stopping this deployment.");
+            await RefreshDeploymentCatalogAsync();
+            return;
+        }
+        if (!ConfirmAction($"Stop '{deployment.DisplayName}' by scaling its catalog-owned ECS service to zero tasks? Its CloudFormation stack and ECR image remain.", "Confirm service stop")) return;
+        await RunDeploymentLifecycleAsync(deployment, "Stopping service", async (session, token) =>
+        {
+            var state = await _deploymentManager.StopAsync(session, deployment, AppendLog, token);
+            await SaveInspectionAsync(deployment, state, false, cancellationToken: token);
+            return state;
+        });
+    }
+
+    private async void RestartDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        var deployment = GetDeployment(sender);
+        if (deployment is null) return;
+        var live = await ReadCurrentStateBeforeOfferAsync(deployment);
+        if (live is null) return;
+        if (!ManagedDeploymentManager.ToCard(live, hasNewImage: false).CanRestart)
+        {
+            ShowError("The latest verified state does not allow restarting this deployment.");
+            await RefreshDeploymentCatalogAsync();
+            return;
+        }
+        if (!ConfirmAction($"Restart '{deployment.DisplayName}'? The recorded service will scale to zero, then return to {deployment.ResumeTaskCount} task(s). Compute and network charges continue after it starts.", "Confirm service restart")) return;
+        await RunDeploymentLifecycleAsync(deployment, "Restarting service", async (session, token) =>
+        {
+            var state = await _deploymentManager.RestartAsync(session, deployment, AppendLog, token);
+            await SaveInspectionAsync(deployment, state, true, cancellationToken: token);
+            return state;
+        });
+    }
+
+    private async void UpdateDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        var deployment = GetDeployment(sender);
+        if (deployment is null) return;
+        if (string.IsNullOrWhiteSpace(_verifiedImageUri) || string.Equals(_verifiedImageUri, deployment.ImageUri, StringComparison.Ordinal))
+        {
+            ShowError("Publish a different image to ECR before updating this deployment.");
+            return;
+        }
+        if (!string.Equals(_verifiedImageProfileName, deployment.ProfileName, StringComparison.Ordinal) ||
+            !string.Equals(_verifiedImageRegion, deployment.Region, StringComparison.Ordinal))
+        {
+            ShowError("The newly published image was not verified in this deployment's saved profile and region.");
+            return;
+        }
+        var live = await ReadCurrentStateBeforeOfferAsync(deployment);
+        if (live is null) return;
+        var hasNewImage = !string.Equals(_verifiedImageUri, deployment.ImageUri, StringComparison.Ordinal);
+        if (!ManagedDeploymentManager.ToCard(live, hasNewImage).CanUpdate)
+        {
+            ShowError("The latest verified state does not allow updating this deployment.");
+            await RefreshDeploymentCatalogAsync();
+            return;
+        }
+        if (!ConfirmAction($"Update '{deployment.DisplayName}' from image {deployment.ImageUri} to {_verifiedImageUri}? CloudFormation will update only the validated catalog-owned stack. Existing task count and network settings are retained.", "Confirm image update")) return;
+        var newImage = _verifiedImageUri;
+        await RunDeploymentLifecycleAsync(deployment, "Updating service image", async (session, token) =>
+        {
+            var state = await _deploymentManager.UpdateImageAsync(session, deployment, newImage, AppendLog, token);
+            await SaveInspectionAsync(deployment, state, true, newImage, token);
+            return state;
+        });
+    }
+
+    private async void DuplicateDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        var deployment = GetDeployment(sender);
+        if (deployment is null) return;
+        await RunOperationAsync($"Preparing duplicate of {deployment.DisplayName}", async token =>
+        {
+            var inspection = await _deploymentManager.InspectAsync(AwsSession.Open(deployment.ProfileName, deployment.Region), deployment, token);
+            if (!ManagedDeploymentManager.ToCard(inspection, hasNewImage: false).CanDuplicate)
+                throw new InvalidOperationException("The latest verified state does not allow duplicating this deployment.");
+            var catalog = await _deploymentCatalog.LoadAsync(token);
+            var newName = ChooseDuplicateProjectName(deployment.ProjectName, catalog);
+            ProfileBox.Text = deployment.ProfileName;
+            RegionBox.Text = deployment.Region;
+            ProjectNameBox.Text = newName;
+            VpcBox.Text = deployment.VpcId;
+            ContainerPortBox.Text = deployment.ContainerPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            DesiredTaskCountBox.Text = Math.Max(deployment.ResumeTaskCount, deployment.DesiredTaskCount).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            HealthPathBox.Text = deployment.HealthCheckPath;
+            PublicSubnetsBox.Text = string.Join(Environment.NewLine, deployment.PublicSubnetIds);
+            PrivateSubnetsBox.Text = string.Join(Environment.NewLine, deployment.PrivateSubnetIds);
+            CertificateBox.Text = deployment.TlsCertificateArn;
+            _verifiedImageUri = deployment.ImageUri;
+            _verifiedImageProfileName = deployment.ProfileName;
+            _verifiedImageRegion = deployment.Region;
+            ImageUriBox.Text = deployment.ImageUri;
+            ShowView(DeployView, "Duplicate as a new service", "Review the copied configuration, then confirm creation of a separate CloudFormation stack.");
+            OperationState.Text = "Duplicate prepared. No AWS resources have been created; use Review deployment to inspect costs and confirm the new stack.";
+            AppendLog($"Prepared '{newName}' from the validated catalog entry. Existing resources were not changed.");
+        });
+    }
+
+    private static string ChooseDuplicateProjectName(string sourceName, IReadOnlyList<ManagedDeployment> deployments)
+    {
+        var names = deployments.Select(item => item.ProjectName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var index = 1; index <= 999; index++)
+        {
+            var suffix = index == 1 ? "-copy" : $"-copy{index}";
+            var prefixLength = Math.Max(1, 24 - suffix.Length);
+            var prefix = sourceName[..Math.Min(sourceName.Length, prefixLength)].TrimEnd('-');
+            if (string.IsNullOrWhiteSpace(prefix)) prefix = "service";
+            var candidate = prefix + suffix;
+            if (!names.Contains(candidate)) return candidate;
+        }
+
+        throw new InvalidOperationException("No unused duplicate name could be generated from the local catalog. No AWS resources were changed.");
+    }
+
+    private async void RetrieveDeploymentLogs_Click(object sender, RoutedEventArgs e)
+    {
+        var deployment = GetDeployment(sender);
+        if (deployment is null) return;
+        await RunOperationAsync($"Retrieving recent logs for {deployment.DisplayName}", async token =>
+        {
+            var lines = await _deploymentManager.RetrieveRecentLogsAsync(AwsSession.Open(deployment.ProfileName, deployment.Region), deployment, token);
+            RetrievedLogs.Text = lines.Count == 0 ? "No log events were returned for the previous hour." : string.Join(Environment.NewLine, lines);
+            RetrievedLogs.ScrollToEnd();
+            await RefreshDeploymentCatalogAsync(token);
+            AppendLog($"Retrieved {lines.Count} recent log lines from the validated deployment log group. Log contents were not written to the operation log or catalog.");
+        });
+    }
+
+    private async void RemoveDeployment_Click(object sender, RoutedEventArgs e)
+    {
+        var card = (sender as FrameworkElement)?.Tag as ManagedDeploymentCard;
+        var deployment = card?.Deployment ?? GetDeployment(sender);
+        if (deployment is null) return;
+
+        AwsSession session;
+        try
+        {
+            session = AwsSession.Open(deployment.ProfileName, deployment.Region);
+        }
+        catch (Exception exception)
+        {
+            ShowError($"The recorded profile could not be opened. The deployment and catalog entry were left unchanged: {exception.GetBaseException().Message}");
+            return;
+        }
+        if (card?.StackDeletionConfirmed == true)
+        {
+            await RemoveStaleCatalogRecordAsync(session, deployment);
+            return;
+        }
+
+        ManagedDeploymentInspection live;
+        try
+        {
+            live = await _deploymentManager.InspectAsync(session, deployment, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            try
+            {
+                if (await _deploymentManager.IsStackDeletionConfirmedAsync(session, deployment, CancellationToken.None))
+                {
+                    await RemoveStaleCatalogRecordAsync(session, deployment);
+                    return;
+                }
+            }
+            catch (Exception deletionCheckException)
+            {
+                ShowError($"Ownership and deletion state could not be verified. The catalog entry was preserved. {deletionCheckException.GetBaseException().Message}");
+                await RefreshDeploymentCatalogAsync();
+                return;
+            }
+
+            ShowError($"Ownership or live service state could not be verified. Removal is unavailable: {exception.GetBaseException().Message}");
+            await RefreshDeploymentCatalogAsync();
+            return;
+        }
+
+        if (!ManagedDeploymentManager.ToCard(live, hasNewImage: false).CanRemove)
+        {
+            ShowError("The validated stack is not in a stable state and cannot be removed now.");
+            await RefreshDeploymentCatalogAsync();
+            return;
+        }
+
+        var prompt = $"Permanently remove deployment '{deployment.DisplayName}' from stack '{deployment.StackName}'?\n\nThis deletes the validated CloudFormation stack and its ECS service, running tasks, cluster, task definition, load balancer, listener, target group, security groups, execution role, and CloudWatch log group and logs. The local catalog entry is removed only after stack deletion is confirmed. The ECR repository and published image are retained. This action cannot be undone.";
+        if (!ConfirmAction(prompt, "Confirm deployment removal")) return;
+
+        await RunOperationAsync($"Removing {deployment.DisplayName}", async token =>
+        {
+            var session = AwsSession.Open(deployment.ProfileName, deployment.Region);
+            await _deploymentManager.DeleteOwnedStackAsync(session, deployment, AppendLog, token);
+            try
+            {
+                await _deploymentCatalog.RemoveAsync(deployment.Id, token);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                AppendLog($"Stack deletion was confirmed, but the local catalog record could not be removed: {exception.Message}");
+                CatalogState.Text = "The AWS stack was deleted, but its local record remains because the catalog write failed.";
+                return;
+            }
+
+            RetrievedLogs.Clear();
+            await RefreshDeploymentCatalogAsync(token);
+            SetStatus("Deployment removed", true);
+            OperationState.Text = $"The confirmed stack '{deployment.StackName}' was deleted and its local catalog entry removed. The ECR repository and image were retained.";
+            QueueStatusHubUpdate("A catalog-owned deployment stack was removed after explicit confirmation.", "Deployment removed");
+        });
+    }
+
+    private async Task RemoveStaleCatalogRecordAsync(AwsSession session, ManagedDeployment deployment)
+    {
+        if (!ConfirmAction(
+                $"The exact stack '{deployment.StackName}' for '{deployment.DisplayName}' is already absent or marked DELETE_COMPLETE. Remove only this local catalog record? No AWS resources will be changed.",
+                "Confirm stale catalog record removal")) return;
+
+        await RunOperationAsync($"Removing stale catalog record for {deployment.DisplayName}", async token =>
+        {
+            if (!await _deploymentManager.IsStackDeletionConfirmedAsync(session, deployment, token))
+                throw new InvalidOperationException("The exact stack is present again. The local catalog record was preserved.");
+            await _deploymentCatalog.RemoveAsync(deployment.Id, token);
+            await RefreshDeploymentCatalogAsync(token);
+            RetrievedLogs.Clear();
+            SetStatus("Catalog record removed", true);
+            OperationState.Text = $"Removed only the local record for the already deleted stack '{deployment.StackName}'. No AWS resources were changed.";
+        });
+    }
+
+    private async Task RunDeploymentLifecycleAsync(
+        ManagedDeployment deployment,
+        string label,
+        Func<AwsSession, CancellationToken, Task<ManagedDeploymentInspection>> operation)
+    {
+        await RunOperationAsync(label, async token =>
+        {
+            var inspection = await operation(AwsSession.Open(deployment.ProfileName, deployment.Region), token);
+            await RefreshDeploymentCatalogAsync(token);
+            var summary = $"{inspection.RunningTaskCount}/{inspection.CurrentDesiredTaskCount} tasks running, {inspection.HealthyTargetCount} healthy targets";
+            OperationState.Text = $"{deployment.DisplayName}: {summary}.";
+            AppendLog($"{label} completed and the current recorded service state was rechecked: {summary}.");
+            SetStatus(label, true);
+            QueueStatusHubUpdate($"{label} completed for a verified catalog-owned service.", label);
         });
     }
 

@@ -176,6 +176,10 @@
                                     <StackPanel Grid.Column="2"><TextBlock Text="Private subnets for Fargate" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PrivateSubnetsBox" MinHeight="58" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="10,7" ToolTip="Comma-separated private subnet IDs in the same VPC, with NAT or ECR VPC endpoint access."/></StackPanel>
                                     <StackPanel Grid.Column="4"><TextBlock Text="Health check path" Style="{StaticResource FieldLabel}"/><TextBox x:Name="HealthPathBox" Text="/health" Style="{StaticResource FieldInput}"/><TextBlock Text="ACM certificate ARN (optional)" Style="{StaticResource FieldLabel}"/><TextBox x:Name="CertificateBox" MinHeight="38" Padding="10,7"/></StackPanel>
                                 </Grid>
+                                <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0"><TextBlock Text="Desired Fargate tasks" Style="{StaticResource FieldLabel}"/><TextBox x:Name="DesiredTaskCountBox" Text="1" Style="{StaticResource FieldInput}" ToolTip="Choose from 1 to 10 tasks. Each running task adds compute and networking charges."/></StackPanel>
+                                    <TextBlock Grid.Column="1" Text="Choose between 1 and 10 tasks. Every running task adds compute and networking cost; the final review shows the selected count." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,10,0,0" />
+                                </Grid>
                                 <Border Background="#FFF5E2" CornerRadius="8" Padding="12" Margin="0,16,0,0"><TextBlock Text="Private task subnets need outbound access through NAT or ECR VPC endpoints to pull images and write logs. Without a certificate, the load balancer serves HTTP. Add an ACM certificate for HTTPS and automatic HTTP redirect." TextWrapping="Wrap" Foreground="#634B1A" /></Border>
                                 <Button x:Name="DeployButton" Content="Review deployment" HorizontalAlignment="Right" Margin="0,16,0,0" Click="ReviewDeployment_Click" />
                             </StackPanel></materialDesign:Card>
@@ -184,9 +188,9 @@
                     <StackPanel Grid.Column="2">
                         <materialDesign:Card Padding="20" Margin="0,0,0,16"><StackPanel>
                             <TextBlock Text="Deployment plan" FontSize="18" FontWeight="SemiBold" Foreground="#17243A" />
-                            <TextBlock Text="The service stays in a dedicated CloudFormation stack. New stack creation is supported; updates and removal are not enabled yet." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,12" />
+                            <TextBlock Text="Each deployment stays in its own CloudFormation stack. Lifecycle controls act only on exact catalog-owned stack, service, and target-group identifiers after a live state check; other AWS resources are never adopted." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,12" />
                             <TextBlock Text="Image to deploy" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ImageUriBox" Style="{StaticResource FieldInput}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="55" VerticalContentAlignment="Top"/>
-                            <TextBlock Text="Created resources" Style="{StaticResource FieldLabel}"/><TextBlock Text="ECR repository, ECS cluster and service, Fargate task definition, public application load balancer, security groups, execution role, and CloudWatch log group." TextWrapping="Wrap" Foreground="#485262" />
+                            <TextBlock Text="Created resources" Style="{StaticResource FieldLabel}"/><TextBlock Text="ECR repository, ECS cluster and service, the selected number of Fargate tasks, public application load balancer, security groups, execution role, and CloudWatch log group." TextWrapping="Wrap" Foreground="#485262" />
                             <TextBlock Text="Protection" Style="{StaticResource FieldLabel}"/><TextBlock Text="Tasks use private subnets. The stack has termination protection. No cloud resource is created until the final review is confirmed." TextWrapping="Wrap" Foreground="#485262" />
                         </StackPanel></materialDesign:Card>
                         <materialDesign:Card Padding="20" VerticalAlignment="Stretch"><DockPanel>
@@ -205,7 +209,7 @@
                                         <Button DockPanel.Dock="Right" Content="Refresh" Padding="14,8" MinHeight="38" Click="RefreshDeployments_Click" />
                                         <StackPanel>
                                             <TextBlock Text="Managed deployments" FontSize="21" FontWeight="SemiBold" Foreground="#17243A" />
-                                            <TextBlock Text="This list contains only deployments created successfully by this local profile. It does not discover or adopt other AWS resources." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,18,0" />
+                                            <TextBlock Text="This list contains only deployments saved in the local catalog. Each row uses its recorded profile and region. The application does not discover or adopt other AWS resources." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,18,0" />
                                         </StackPanel>
                                     </DockPanel>
                                     <TextBlock x:Name="CatalogState" Text="Loading local deployment history." Foreground="{StaticResource MutedText}" Margin="0,14,0,8" />
@@ -213,6 +217,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border BorderBrush="#DFE4EC" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,10" Background="#FBFCFE">
+                                                    <StackPanel>
                                                     <Grid>
                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                         <StackPanel>
@@ -222,22 +227,34 @@
                                                             <TextBlock Text="{Binding ServiceUrl}" Foreground="#175A93" TextWrapping="Wrap" Margin="0,4,0,0" />
                                                             <TextBlock Text="{Binding VerifiedAtUtc, StringFormat='Last health check: {0:u}'}" Foreground="{StaticResource MutedText}" Margin="0,4,0,0" />
                                                             <TextBlock Text="{Binding RunningTaskCount, StringFormat='Running tasks: {0}'}" Foreground="{StaticResource MutedText}" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding LiveStatus}" FontWeight="SemiBold" Foreground="#175A72" Margin="0,8,0,0" />
+                                                            <TextBlock Text="{Binding LiveDetails}" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                                         </StackPanel>
-                                                        <StackPanel Grid.Column="1">
-                                                            <Button Content="Check live health" VerticalAlignment="Top" Padding="14,8" MinHeight="38" Click="CheckDeploymentHealth_Click" Tag="{Binding}" />
-                                                            <Button Content="Open endpoint" VerticalAlignment="Top" Padding="14,8" MinHeight="38" Margin="0,8,0,0" Click="OpenDeployment_Click" Tag="{Binding ServiceUrl}" />
-                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Content="Open endpoint" VerticalAlignment="Top" Padding="14,8" MinHeight="38" Click="OpenDeployment_Click" Tag="{Binding ServiceUrl}" />
                                                     </Grid>
+                                                    <WrapPanel Margin="0,12,0,0">
+                                                        <Button Content="Check live health" Padding="12,7" Margin="0,0,7,7" MinHeight="36" Click="CheckDeploymentHealth_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="Start" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanStart}" Click="StartDeployment_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="Stop" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanStop}" Click="StopDeployment_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="Restart" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanRestart}" Click="RestartDeployment_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="Update image" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanUpdate}" Click="UpdateDeployment_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="Duplicate" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanDuplicate}" Click="DuplicateDeployment_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="View recent logs" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanRetrieveLogs}" Click="RetrieveDeploymentLogs_Click" Tag="{Binding Deployment}" />
+                                                        <Button Content="Remove deployment" Padding="12,7" Margin="0,0,7,7" MinHeight="36" IsEnabled="{Binding CanRemove}" Click="RemoveDeployment_Click" Tag="{Binding}" />
+                                                    </WrapPanel>
+                                                    </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <TextBlock Text="Recent service logs" FontSize="16" FontWeight="SemiBold" Foreground="#17243A" Margin="0,10,0,6" />
+                                    <TextBox x:Name="RetrievedLogs" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" Padding="10" MinHeight="120" MaxHeight="240" Text="Select View recent logs on a verified deployment. Recent output is shown here and is not saved to the catalog." />
                                 </StackPanel>
                             </materialDesign:Card>
                             <materialDesign:Card Padding="20">
                                 <StackPanel>
                                     <TextBlock Text="Management scope" FontSize="17" FontWeight="SemiBold" Foreground="#17243A" />
-                                    <TextBlock Text="This release records successful deployments, checks live health for a recorded service, and opens its endpoint. Start, stop, restart, update, duplicate, log retrieval, and removal actions remain unavailable until each is implemented with ownership checks and live service-state verification." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <TextBlock Text="Lifecycle actions are enabled only after the saved CloudFormation stack, ECS service, target group, and current service state match the local catalog. Removal requires a deployment-specific confirmation. The application never searches for or adopts resources outside the catalog." Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
                             </materialDesign:Card>
                         </StackPanel>

@@ -6,7 +6,7 @@ namespace AwsAppDeployer.Services;
 
 public sealed class DeploymentCatalog
 {
-    private const int CurrentSchemaVersion = 1;
+    private const int CurrentSchemaVersion = 2;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true
@@ -39,11 +39,14 @@ public sealed class DeploymentCatalog
             throw new InvalidDataException("The local deployment catalog is invalid. Existing data was preserved.", exception);
         }
 
-        if (catalog?.SchemaVersion != CurrentSchemaVersion || catalog.Entries is null)
+        if (catalog is null || catalog.SchemaVersion is < 1 or > CurrentSchemaVersion || catalog.Entries is null)
             throw new InvalidDataException("The local deployment catalog has an unsupported schema. Existing data was preserved.");
 
         return catalog.Entries
             .Where(entry => !string.IsNullOrWhiteSpace(entry.Id) && !string.IsNullOrWhiteSpace(entry.StackName))
+            .Select(entry => entry.ResumeTaskCount > 0
+                ? entry
+                : entry with { ResumeTaskCount = Math.Max(entry.DesiredTaskCount, 1) })
             .OrderByDescending(entry => entry.VerifiedAtUtc)
             .ToArray();
     }
@@ -53,9 +56,27 @@ public sealed class DeploymentCatalog
         ArgumentNullException.ThrowIfNull(deployment);
         var existing = (await LoadAsync(cancellationToken)).ToList();
         var index = existing.FindIndex(item => string.Equals(item.Id, deployment.Id, StringComparison.Ordinal));
-        if (index >= 0) existing[index] = deployment;
-        else existing.Add(deployment);
+        var normalized = deployment.ResumeTaskCount > 0
+            ? deployment
+            : deployment with { ResumeTaskCount = Math.Max(deployment.DesiredTaskCount, 1) };
+        if (index >= 0) existing[index] = normalized;
+        else existing.Add(normalized);
 
+        await WriteAsync(existing, cancellationToken);
+    }
+
+    public async Task RemoveAsync(string id, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A catalog identifier is required.", nameof(id));
+        var existing = (await LoadAsync(cancellationToken)).ToList();
+        var index = existing.FindIndex(item => string.Equals(item.Id, id, StringComparison.Ordinal));
+        if (index < 0) throw new InvalidOperationException("The exact deployment record is no longer in the local catalog.");
+        existing.RemoveAt(index);
+        await WriteAsync(existing, cancellationToken);
+    }
+
+    private async Task WriteAsync(List<ManagedDeployment> entries, CancellationToken cancellationToken)
+    {
         var directory = Path.GetDirectoryName(_path)
             ?? throw new InvalidOperationException("The local deployment catalog path is invalid.");
         Directory.CreateDirectory(directory);
@@ -71,7 +92,7 @@ public sealed class DeploymentCatalog
                 16 * 1024,
                 FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
-                await JsonSerializer.SerializeAsync(stream, new CatalogFile(CurrentSchemaVersion, existing), JsonOptions, cancellationToken);
+                await JsonSerializer.SerializeAsync(stream, new CatalogFile(CurrentSchemaVersion, entries), JsonOptions, cancellationToken);
                 await stream.FlushAsync(cancellationToken);
                 stream.Flush(true);
             }

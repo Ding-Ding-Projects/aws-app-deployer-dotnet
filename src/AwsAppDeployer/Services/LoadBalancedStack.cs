@@ -92,6 +92,7 @@ public sealed class LoadBalancedStack
                     new Parameter { ParameterKey = "ProjectName", ParameterValue = plan.ProjectName },
                     new Parameter { ParameterKey = "ImageUri", ParameterValue = plan.ImageUri },
                     new Parameter { ParameterKey = "ContainerPort", ParameterValue = plan.ContainerPort.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                    new Parameter { ParameterKey = "DesiredTaskCount", ParameterValue = plan.DesiredTaskCount.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                     new Parameter { ParameterKey = "HealthCheckPath", ParameterValue = plan.HealthCheckPath },
                     new Parameter { ParameterKey = "VpcId", ParameterValue = plan.VpcId },
                     new Parameter { ParameterKey = "PublicSubnetIds", ParameterValue = string.Join(',', plan.PublicSubnetIds) },
@@ -251,6 +252,7 @@ public sealed class LoadBalancedStack
         "ProjectName": { "Type": "String", "AllowedPattern": "^[a-z][a-z0-9-]{1,23}$" },
         "ImageUri": { "Type": "String", "MinLength": 1 },
         "ContainerPort": { "Type": "Number", "MinValue": 1, "MaxValue": 65535 },
+        "DesiredTaskCount": { "Type": "Number", "MinValue": 0, "MaxValue": 10, "Default": 1 },
         "HealthCheckPath": { "Type": "String", "Default": "/", "AllowedPattern": "^/.*$" },
         "VpcId": { "Type": "AWS::EC2::VPC::Id" },
         "PublicSubnetIds": { "Type": "List<AWS::EC2::Subnet::Id>" },
@@ -271,7 +273,7 @@ public sealed class LoadBalancedStack
         "HttpListener": { "Type": "AWS::ElasticLoadBalancingV2::Listener", "Properties": { "LoadBalancerArn": { "Ref": "LoadBalancer" }, "Port": 80, "Protocol": "HTTP", "DefaultActions": { "Fn::If": [ "HasCertificate", [ { "Type": "redirect", "RedirectConfig": { "Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301" } } ], [ { "Type": "forward", "TargetGroupArn": { "Ref": "TargetGroup" } } ] ] } } },
         "HttpsListener": { "Condition": "HasCertificate", "Type": "AWS::ElasticLoadBalancingV2::Listener", "Properties": { "LoadBalancerArn": { "Ref": "LoadBalancer" }, "Port": 443, "Protocol": "HTTPS", "Certificates": [ { "CertificateArn": { "Ref": "TlsCertificateArn" } } ], "DefaultActions": [ { "Type": "forward", "TargetGroupArn": { "Ref": "TargetGroup" } } ] } },
         "TaskDefinition": { "Type": "AWS::ECS::TaskDefinition", "Properties": { "Family": { "Fn::Sub": "${ProjectName}-task" }, "Cpu": "256", "Memory": "512", "NetworkMode": "awsvpc", "RequiresCompatibilities": [ "FARGATE" ], "ExecutionRoleArn": { "Fn::GetAtt": [ "ExecutionRole", "Arn" ] }, "ContainerDefinitions": [ { "Name": { "Ref": "ProjectName" }, "Image": { "Ref": "ImageUri" }, "Essential": true, "PortMappings": [ { "ContainerPort": { "Ref": "ContainerPort" }, "Protocol": "tcp" } ], "LogConfiguration": { "LogDriver": "awslogs", "Options": { "awslogs-group": { "Ref": "LogGroup" }, "awslogs-region": { "Ref": "AWS::Region" }, "awslogs-stream-prefix": "app" } } } ] } },
-        "Service": { "Type": "AWS::ECS::Service", "DependsOn": [ "HttpListener" ], "Properties": { "ServiceName": { "Fn::Sub": "${ProjectName}-service" }, "Cluster": { "Ref": "Cluster" }, "LaunchType": "FARGATE", "DesiredCount": 1, "TaskDefinition": { "Ref": "TaskDefinition" }, "DeploymentConfiguration": { "MinimumHealthyPercent": 100, "MaximumPercent": 200, "DeploymentCircuitBreaker": { "Enable": true, "Rollback": true } }, "NetworkConfiguration": { "AwsvpcConfiguration": { "AssignPublicIp": "DISABLED", "Subnets": { "Ref": "PrivateSubnetIds" }, "SecurityGroups": [ { "Fn::GetAtt": [ "TaskSecurityGroup", "GroupId" ] } ] } }, "LoadBalancers": [ { "ContainerName": { "Ref": "ProjectName" }, "ContainerPort": { "Ref": "ContainerPort" }, "TargetGroupArn": { "Ref": "TargetGroup" } } ] } }
+        "Service": { "Type": "AWS::ECS::Service", "DependsOn": [ "HttpListener" ], "Properties": { "ServiceName": { "Fn::Sub": "${ProjectName}-service" }, "Cluster": { "Ref": "Cluster" }, "LaunchType": "FARGATE", "DesiredCount": { "Ref": "DesiredTaskCount" }, "TaskDefinition": { "Ref": "TaskDefinition" }, "DeploymentConfiguration": { "MinimumHealthyPercent": 100, "MaximumPercent": 200, "DeploymentCircuitBreaker": { "Enable": true, "Rollback": true } }, "NetworkConfiguration": { "AwsvpcConfiguration": { "AssignPublicIp": "DISABLED", "Subnets": { "Ref": "PrivateSubnetIds" }, "SecurityGroups": [ { "Fn::GetAtt": [ "TaskSecurityGroup", "GroupId" ] } ] } }, "LoadBalancers": [ { "ContainerName": { "Ref": "ProjectName" }, "ContainerPort": { "Ref": "ContainerPort" }, "TargetGroupArn": { "Ref": "TargetGroup" } } ] } }
       },
       "Outputs": {
         "LoadBalancerDnsName": { "Value": { "Fn::GetAtt": [ "LoadBalancer", "DNSName" ] } },
