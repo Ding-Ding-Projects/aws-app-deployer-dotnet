@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** the source implements ECR image publishing and new ECS/Fargate stack creation behind an Application Load Balancer. The current candidate adds ECS service, target-group, and application health polling, a deployment-specific custom title bar, build provenance metadata, and a Status Hub client. The separate Status Hub client project now builds. The WPF project stopped with 4 compiler errors and 12 nullable warnings. Current source corrections qualify CloudFormation tags, safely handle nullable ECS task counts, and make local worktree reporting nullable-safe. These changes have not been rebuilt. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
+**Development status:** the source implements ECR image publishing and new ECS/Fargate stack creation behind an Application Load Balancer. The current candidate adds ECS service, target-group, and application health polling, a deployment-specific custom title bar, build provenance metadata, and a Status Hub client. The separate Status Hub client project builds, but the WPF compile then stopped with 8 duplicate assembly-attribute errors after the client project was added. The current source excludes nested client build output from the WPF compile; that correction has not been rebuilt. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
 
 ## Quick start
 

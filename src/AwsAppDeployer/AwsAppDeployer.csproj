@@ -31,6 +31,8 @@
     <Compile Remove="Services\StatusHub\StatusHubPrivateEmission.cs" />
     <Compile Remove="Services\StatusHub\StatusHubProcess.cs" />
     <Compile Remove="Services\StatusHub\StatusHubWorktreeReporter.cs" />
+    <Compile Remove="Services\StatusHub\bin\**\*.cs" />
+    <Compile Remove="Services\StatusHub\obj\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(BuildTimeUtc)' != ''">
