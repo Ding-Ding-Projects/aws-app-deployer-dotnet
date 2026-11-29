@@ -23,7 +23,7 @@ $null = New-Item -ItemType File -Force -Path (Join-Path $output '.nojekyll')
 $docsOutput = Join-Path $output 'docs'
 New-Item -ItemType Directory -Force -Path $docsOutput | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'docs\README.md') -Destination (Join-Path $docsOutput 'README.md') -Force
-foreach ($section in @('deployment', 'security', 'completeness', 'features', 'wiki')) {
+foreach ($section in @('api', 'deployment', 'security', 'completeness', 'features', 'wiki')) {
     $sourceSection = Join-Path $root "docs\$section"
     if (Test-Path -LiteralPath $sourceSection -PathType Container) {
         $sectionOutput = Join-Path $docsOutput $section

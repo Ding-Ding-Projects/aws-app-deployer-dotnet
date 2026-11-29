@@ -8,7 +8,7 @@
 
 GitHub Pages is deployed at https://ding-ding-projects.github.io/aws-app-deployer-dotnet/. The repository homepage field was read back as that exact URL. The documentation site contains the current deployment guide, security notes, feature pages, and prepared wiki content.
 
-The installer entrypoint now calls a PDF builder that consumes the same generated documentation pages. It is designed to include phone-size pages, a linked contents page, all generated documentation articles, and the prepared wiki pages. The build integration, page inventory, internal links, page size, and PDF output have not yet been verified.
+The installer entrypoint calls a PDF builder that consumes the generated documentation pages. Its first run at source `f5dba470daea596f3efffba43e97d97e6dc6b341` stopped because `docs/api/README.md` was not copied into the composed site. The composer now includes the API category; the corrected PDF, page inventory, internal links, phone-size layout, and PDF output still need verification.
 
 ## What remains
 

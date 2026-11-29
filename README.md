@@ -2,7 +2,7 @@
 
 AWS App Deployer is a C# Windows desktop tool for copying container images into Amazon ECR and creating an Amazon ECS Fargate service behind an Application Load Balancer.
 
-**Development status:** The C# tool builds and packages version 0.2.0, including ECR publishing, ECS Fargate service creation, target-health polling, and a branded deployment title bar. The installer has not been installed or driven, and no AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
+**Development status:** The last successful root build and installer packaging, at source `b5816f19b2c5bfef25020dfefb3400bcfd989c26`, produced version 0.2.0 with ECR publishing, ECS Fargate service creation, target-health polling, and a branded deployment title bar. Candidate `f5dba470daea596f3efffba43e97d97e6dc6b341` compiled with 0 warnings and 0 errors, then its PDF step stopped because `docs/api/README.md` had no generated page. The composer and locked-restore fixes are in the current working tree and still need a source-bound rebuild. No AWS resources have been created. The 121-item feature coverage record contains many incomplete product and repository requirements.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ The initial release supports creating a new CloudFormation stack. It does not up
 
 ## Build and package
 
-The root build and installer packaging completed for version 0.2.0. The package includes Setup.exe, RELEASES, and AwsAppDeployer-0.2.0-full.nupkg. The installer build now also generates a documentation PDF, but that PDF generation and visual inspection remain unverified. Installation, launch, update, uninstall, and live AWS behavior remain unverified. The package toolchain has known SharpCompress advisories and a DeltaCompressionDotNet compatibility warning, detailed in HANDOFF.md and ROADMAP.md.
+The previous successful build produced `Setup.exe`, `RELEASES`, and `AwsAppDeployer-0.2.0-full.nupkg`. Candidate `f5dba470daea596f3efffba43e97d97e6dc6b341` stopped in the documentation PDF step because the API index was missing from the composed site. The composer now includes that category. Locked restore commands and a dedicated Squirrel tools lockfile are being added before the next source-bound build. Installation, launch, update, uninstall, and live AWS behavior remain unverified. The package toolchain has known SharpCompress advisories and a DeltaCompressionDotNet compatibility warning, detailed in HANDOFF.md and ROADMAP.md.
 
 ## Design and verification
 
