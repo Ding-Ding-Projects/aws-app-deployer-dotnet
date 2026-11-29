@@ -8,7 +8,7 @@
 
 GitHub Pages is deployed at https://ding-ding-projects.github.io/aws-app-deployer-dotnet/. The repository homepage field was read back as that exact URL. The documentation site contains the current deployment guide, security notes, feature pages, and prepared wiki content.
 
-The installer entrypoint calls a PDF builder that consumes the generated documentation pages. Its first run at source `f5dba470daea596f3efffba43e97d97e6dc6b341` stopped because `docs/api/README.md` was not copied into the composed site. Candidate `ab53451680f377f0568505f54eb22784be422522` included the API category in the composed output, then stopped when the PowerShell host could not resolve the PDF hash cmdlet. The .NET hash fix, complete page inventory, internal links, phone-size layout, and final PDF output remain unverified.
+The installer entrypoint calls a PDF builder that consumes the generated documentation pages. Source `f5dba470daea596f3efffba43e97d97e6dc6b341` stopped because `docs/api/README.md` was not copied into the composed site. Candidate `ab53451680f377f0568505f54eb22784be422522` included that category but stopped at PDF hashing. Candidate `a98962b7b70ba97393bf52a4231df0757adc6335` generated a 1423367-byte PDF with 149 articles and 5 prepared wiki pages, then stopped in installer restore. The PDF hash is `1BEA29A74C2D15322BEECCCB98CB56DCAD930DD534604CB41DE0B369E0709203`; its page size, links, inventory completeness, and legibility remain unverified.
 
 ## What remains
 

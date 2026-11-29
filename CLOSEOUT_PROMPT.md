@@ -9,11 +9,12 @@ Build a complete tool that can publish any containerized application to Amazon E
 ## Current source and delivery
 
 - Public main and the live documentation source are based on 6c9b995e74423f7505beecfc93d518fcc1a76bf7.
-- Task branch: ai/feature/20261129-aws-deployer. The latest committed source is ab53451680f377f0568505f54eb22784be422522; it is pushed to the task branch but not integrated into main.
+- Task branch: ai/feature/20261129-aws-deployer. The latest committed source is a98962b7b70ba97393bf52a4231df0757adc6335; it is pushed to the task branch but not integrated into main.
 - At f5dba470daea596f3efffba43e97d97e6dc6b341 the application compile succeeded with 0 warnings and 0 errors, then the PDF step stopped because docs/api/README.md had no generated page. build-installer.bat exited 1 before installer packaging.
 - At ab53451680f377f0568505f54eb22784be422522 application compilation and site composition succeeded, but PDF generation stopped when the invoked PowerShell host could not resolve Get-FileHash. build-installer.bat exited 1 before PDF or installer outputs.
+- At a98962b7b70ba97393bf52a4231df0757adc6335 the PDF was generated with 149 articles, 5 prepared wiki pages, 1423367 bytes, and SHA-256 1BEA29A74C2D15322BEECCCB98CB56DCAD930DD534604CB41DE0B369E0709203. Installer packaging stopped with MSB5029 because the package-project restore omitted PublishFolder; no installer outputs were produced.
 - The previous successful source b5816f19b2c5bfef25020dfefb3400bcfd989c26 produced version 0.2.0 Setup.exe, RELEASES, and the full nupkg. Its hashes are in HANDOFF.md.
-- The current working tree contains a .NET SHA-256 helper, the API-category composer fix, locked restore changes, the Squirrel tools lockfile, and updated failure documentation. These changes have not been built together.
+- The current working tree contains the package-project restore fix and updated build-status documentation. These changes have not been rebuilt.
 - Packaging restore reported SharpCompress security advisories and a DeltaCompressionDotNet compatibility warning. No mitigation has been verified.
 - The WPF source includes a branded top bar with ECR, ECS Fargate, load-balancer route chips, the current AWS region, and native caption controls.
 - The local top bar design reference is design/topbar-handoff.md. The design-board canvas was unavailable, so the reference is not a reviewed board and the built interface has not been inspected.
@@ -27,7 +28,7 @@ Directory.Packages.props, .gitignore, CLOSEOUT_PROMPT.md, HANDOFF.md, README.md,
 
 ## Next steps
 
-1. Export and scan the updated public documentation, then preserve the hash helper, API-category composer, and locked restore changes.
-2. Rebuild the website and installer from the exact new source commit, then verify the PDF inventory, links, page size, and all output hashes.
+1. Export and scan the updated public documentation, then preserve the package-project restore fix.
+2. Rebuild from the exact next source commit, then verify the API page, PDF inventory and links, and Squirrel outputs.
 3. Integrate the completed task into public main, verify the live documentation and homepage, then publish the normal release assets.
 4. Keep unbuilt and unverified feature requirements visible. Do not claim visual acceptance, live AWS health, or installer operation without evidence.

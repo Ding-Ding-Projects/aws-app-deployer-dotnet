@@ -12,7 +12,7 @@ At source `f5dba470daea596f3efffba43e97d97e6dc6b341`, the application compile su
 
 At source `ab53451680f377f0568505f54eb22784be422522`, the application compile and documentation composition succeeded, but PDF generation stopped when the invoked PowerShell host could not resolve `Get-FileHash`. No PDF or installer outputs were produced for that source.
 
-The current working tree uses a .NET SHA-256 implementation in the PDF and Squirrel verification scripts. The API-category composer, locked restore, corrected hashing, and Squirrel packaging still need a new source-bound run. Fresh-host dependency acquisition and installer installation remain open.
+At source `a98962b7b70ba97393bf52a4231df0757adc6335`, PDF generation produced 149 article entries and 5 prepared wiki pages, but installer packaging stopped with MSB5029 because the package-project restore omitted `PublishFolder`. The current working tree fixes the restore ordering; PDF link and layout review, Squirrel packaging, fresh-host dependency acquisition, and installer installation remain open.
 
 ## Completion evidence
 
