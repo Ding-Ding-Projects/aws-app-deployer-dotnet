@@ -14,36 +14,25 @@ Continue the complete C# deployment manager requested for `Ding-Ding-Projects/aw
 
 - `CHANGELOG.md`
 - `CLOSEOUT_PROMPT.md`
-- `Directory.Packages.props`
 - `HANDOFF.md`
-- `README.md`
 - `ROADMAP.md`
+- `build-installer.bat`
 - `docs/completeness/feature-status.md`
-- `docs/deployment/load-balanced-service.md`
-- `docs/deployment/managed-deployments.md`
-- `docs/security/aws-authentication.md`
-- `docs/security/costs-and-lifecycle.md`
-- `docs/site/index.html`
-- `docs/wiki/pending/overview.md`
-- `docs/wiki/pending/security-and-recovery.md`
-- `docs/wiki/pending/service-deployment.md`
-- `scripts/build-docs-pdf.ps1`
 - `src/AwsAppDeployer/AwsAppDeployer.csproj`
-- `src/AwsAppDeployer/MainWindow.xaml`
-- `src/AwsAppDeployer/MainWindow.xaml.cs`
-- `src/AwsAppDeployer/Models/DeploymentPlan.cs`
-- `src/AwsAppDeployer/Models/ManagedDeployment.cs`
-- `src/AwsAppDeployer/Models/ManagedDeploymentCard.cs`
-- `src/AwsAppDeployer/Models/ManagedDeploymentInspection.cs`
-- `src/AwsAppDeployer/Services/AwsSession.cs`
-- `src/AwsAppDeployer/Services/DeploymentCatalog.cs`
-- `src/AwsAppDeployer/Services/LoadBalancedStack.cs`
 - `src/AwsAppDeployer/Services/ManagedDeploymentManager.cs`
 - `src/AwsAppDeployer/packages.lock.json`
 
 ## Verification and remaining work
 
 - Source `dbda3b9c0bcd930fe6d2f73d1c48e01fd2d214a9` previously failed compilation with 21 errors and 0 warnings because the deployment catalog lacked `using System.IO;`. The corrected source `801f538ff2fdf397c1f80bb5d2d869659e75c2b9` compiled and packaged successfully. Its source-bound PDF has 212 phone-size pages at 270 x 480 points, 150 named destinations, 298 internal links, and 123 external links. It is 1,449,802 bytes with SHA-256 `681F5E87C6A6F7BC81D75352CFD288C1D828E7E625F51169CF3FB2B1B4EE8C62`.
+- The NU1004 mismatch was caused by the app restore lock lacking the `win-x64` runtime graph and its implicit linker dependency while the root dependency bootstrap requested that runtime in locked mode. The project now declares `RuntimeIdentifiers=win-x64`; the lock was regenerated using the installer restore properties, and `/s` now chooses the default application version.
+- `build-installer.bat /s` then passed locked restore, compiled with 0 warnings and 0 errors, and produced the PDF and Squirrel installer outputs in the dirty working copy at HEAD `b406fca01ee36007bd3c9b75d17750c03c9a655d`. The outputs are not source-bound. The PDF log reported 150 articles and 5 prepared wiki pages, 1,650,561 bytes, SHA-256 `CACF2929E04E9F5F24396C08829F4EF9A412BFEB631387BE732249623BE10575`. Setup.exe: 65,170,432 bytes, SHA-256 `ECD3A74FC163858EA507D14F28439379CE0D592AB6D67A1135A81878ED3E416B`. RELEASES: 84 bytes, SHA-256 `722100C0AAFC84B2A678043BA40FD9A1713FF8325BA69DB62C26137A5578ED74`. Full package: 64,265,260 bytes, SHA-256 `27488F6B769B243E40506AB19F524F9657029C070E374ECCCFFD828BEC1D01F6`. Input package SHA-256: `DE68567AC26F061007356BD8533FF734F610DA465917326531411B75F9E1B69E`.
+- Packaging reported three moderate SharpCompress advisories and one DeltaCompressionDotNet compatibility warning; neither was mitigated. No tests, reviews, screenshots, or AWS resources were used or created.
+- The first compile after the locked-restore repair found five errors and one obsolete-property warning in `ManagedDeploymentManager.cs`: nullable termination-protection values needed explicit handling, CloudWatch Logs `StartTime` needed Unix milliseconds, and `Interleaved` was obsolete. The source corrections were included before the successful 0-warning, 0-error compile.
+- 鎖定還原修正後首次編譯在 `ManagedDeploymentManager.cs` 發現五個錯誤及一項過時屬性警告：終止保護 nullable 值需明確處理，CloudWatch Logs `StartTime` 需使用 Unix 毫秒，`Interleaved` 已過時。以上源碼修正已在其後 0 個警告、0 個錯誤的編譯前完成。
+- NU1004 的原因是應用程式還原鎖檔欠缺 `win-x64` 執行環境相依圖及其隱含 linker 相依項，但根依賴下載流程在鎖定模式要求該執行環境。專案現已宣告 `RuntimeIdentifiers=win-x64`，並按安裝程式還原屬性更新鎖檔；`/s` 現會選取預設應用程式版本。
+- 其後 `build-installer.bat /s` 通過鎖定還原，編譯結果為 0 個警告、0 個錯誤，並在 HEAD `b406fca01ee36007bd3c9b75d17750c03c9a655d` 的未提交工作副本中產生 PDF 及 Squirrel 安裝程式輸出。輸出未與固定源碼版本綁定。PDF 日誌記錄 150 篇文章、5 個待發布維基頁面，大小 1,650,561 位元組，SHA-256 `CACF2929E04E9F5F24396C08829F4EF9A412BFEB631387BE732249623BE10575`。Setup.exe 大小為 65,170,432 位元組，SHA-256 `ECD3A74FC163858EA507D14F28439379CE0D592AB6D67A1135A81878ED3E416B`；RELEASES 大小為 84 位元組，SHA-256 `722100C0AAFC84B2A678043BA40FD9A1713FF8325BA69DB62C26137A5578ED74`；完整套件大小為 64,265,260 位元組，SHA-256 `27488F6B769B243E40506AB19F524F9657029C070E374ECCCFFD828BEC1D01F6`；輸入套件 SHA-256 為 `DE68567AC26F061007356BD8533FF734F610DA465917326531411B75F9E1B69E`。
+- 封裝時仍有三項 SharpCompress 中度安全公告及一項 DeltaCompressionDotNet 相容性警告，尚未處理。沒有執行測試、審查或畫面擷取，亦沒有使用或建立 AWS 資源。
 - The same PDF still clips the final character of the `REQ-005` title in the page 16 feature-status table. The HTML transform now wraps each original cell node inside a block-level value container with shrinkable minimum sizing and text wrapping. The fix has not been built or confirmed in a new PDF.
 - The deployment form now accepts 1 to 10 Fargate tasks, validates the count, submits it as a CloudFormation parameter, and includes it in the cost confirmation. This additional source change also remains unbuilt.
 - Activity source now has lifecycle actions for verified catalog entries: start, stop, restart, same-stack image update, duplicate-as-new, recent log retrieval, and confirmation-gated removal. The manager checks stack ownership, identifiers, and live state before enabling each control and rechecks before execution. Cancellation or failed health checks preserve the local record; CloudFormation may continue after local monitoring stops. Removal retains the ECR repository and image and removes the local record only after CloudFormation deletion is confirmed. These controls, package-lock updates, and documentation have not been built or exercised.

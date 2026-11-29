@@ -64,7 +64,7 @@ public sealed class ManagedDeploymentManager
             deployment,
             owned.Stack.StackStatus?.Value ?? "UNKNOWN",
             service.Status ?? "UNKNOWN",
-            owned.Stack.EnableTerminationProtection,
+            owned.Stack.EnableTerminationProtection == true,
             desiredCount,
             runningCount,
             pendingCount,
@@ -197,8 +197,7 @@ public sealed class ManagedDeploymentManager
         {
             LogGroupName = owned.LogGroupName,
             LogStreamNamePrefix = "app/",
-            StartTime = DateTime.UtcNow.AddHours(-1),
-            Interleaved = true,
+            StartTime = DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeMilliseconds(),
             Limit = 100
         };
         var entries = new List<(long Timestamp, string Message)>();
@@ -230,7 +229,7 @@ public sealed class ManagedDeploymentManager
             throw new InvalidOperationException("The recorded CloudFormation stack is not in a stable state. No deletion was requested.");
 
         using var cloudFormation = session.CreateCloudFormationClient();
-        var protectionWasEnabled = owned.Stack.EnableTerminationProtection;
+        var protectionWasEnabled = owned.Stack.EnableTerminationProtection == true;
         var deleteSubmitted = false;
         try
         {

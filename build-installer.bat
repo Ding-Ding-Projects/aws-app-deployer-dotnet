@@ -3,6 +3,7 @@ setlocal
 set "ROOT=%~dp0"
 set "REPO_ROOT=%ROOT:~0,-1%"
 set "APP_VERSION=%~1"
+if /i "%APP_VERSION%"=="/s" set "APP_VERSION=0.2.0"
 if not defined APP_VERSION set "APP_VERSION=0.2.0"
 call "%ROOT%build.bat"
 if errorlevel 1 exit /b %errorlevel%
