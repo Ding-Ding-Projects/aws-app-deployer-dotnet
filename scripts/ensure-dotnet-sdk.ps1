@@ -1,7 +1,41 @@
 param([switch]$Elevated)
 
 $ErrorActionPreference = 'Stop'
-$minimumMajor = 10
+$repositoryRoot = Split-Path -Parent $PSScriptRoot
+$sdkConfigPath = Join-Path $repositoryRoot 'global.json'
+
+if (-not (Test-Path -LiteralPath $sdkConfigPath -PathType Leaf)) {
+    Write-Error "The repository SDK pin is missing: $sdkConfigPath"
+    exit 1
+}
+
+try {
+    $sdkConfig = Get-Content -LiteralPath $sdkConfigPath -Raw | ConvertFrom-Json
+    $requiredSdk = [string]$sdkConfig.sdk.version
+    $rollForward = [string]$sdkConfig.sdk.rollForward
+    $allowPrerelease = [bool]$sdkConfig.sdk.allowPrerelease
+}
+catch {
+    Write-Error "The repository SDK pin could not be read: $($_.Exception.Message)"
+    exit 1
+}
+
+if ($requiredSdk -notmatch '^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$' -or
+    $rollForward -ne 'disable' -or $allowPrerelease) {
+    Write-Error 'global.json must pin one stable SDK version with rollForward set to disable.'
+    exit 1
+}
+
+$major = [int]$Matches.major
+$minor = [int]$Matches.minor
+$patch = [int]$Matches.patch
+if ($patch -lt 100) {
+    Write-Error "The pinned SDK version $requiredSdk has no supported .NET feature band."
+    exit 1
+}
+
+$featureBand = [int][Math]::Floor($patch / 100)
+$packageId = "dotnet-$major.$minor-sdk-$($featureBand)xx"
 
 function Get-DotnetSdks {
     $dotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue
@@ -9,7 +43,7 @@ function Get-DotnetSdks {
     $rows = & $dotnet.Source --list-sdks 2>$null
     if ($LASTEXITCODE -ne 0) { return @() }
     return @($rows | ForEach-Object {
-        if ($_ -match '^([0-9]+)\.([0-9]+)\.([0-9]+)\s') { '{0}.{1}.{2}' -f $Matches[1], $Matches[2], $Matches[3] }
+        if ($_ -match '^([0-9]+\.[0-9]+\.[0-9]+)\s') { $Matches[1] }
     } | Where-Object { $_ })
 }
 
@@ -19,9 +53,42 @@ function Test-IsAdministrator {
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+function Add-InstalledPathsToProcessPath {
+    $existing = @($env:Path -split ';' | Where-Object { $_ })
+    foreach ($scope in @('Machine', 'User')) {
+        $storedPath = [Environment]::GetEnvironmentVariable('Path', $scope)
+        foreach ($entry in @($storedPath -split ';' | Where-Object { $_ })) {
+            if (-not ($existing | Where-Object { $_.TrimEnd('\') -ieq $entry.TrimEnd('\') })) {
+                $env:Path = "$env:Path;$entry"
+                $existing += $entry
+            }
+        }
+    }
+}
+
+function Get-SelectedRepositorySdk {
+    Push-Location $repositoryRoot
+    try {
+        $selection = (& dotnet.exe --version 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) { return $null }
+        return $selection
+    }
+    catch {
+        return $null
+    }
+    finally {
+        Pop-Location
+    }
+}
+
 $available = Get-DotnetSdks
-if ($available | Where-Object { ([version]$_).Major -eq $minimumMajor }) {
-    Write-Output ".NET SDK major $minimumMajor is already available."
+if ($available -contains $requiredSdk) {
+    $selectedSdk = Get-SelectedRepositorySdk
+    if ($selectedSdk -ne $requiredSdk) {
+        Write-Error "The repository selected SDK '$selectedSdk'; expected $requiredSdk."
+        exit 1
+    }
+    Write-Output ".NET SDK $requiredSdk is already available."
     exit 0
 }
 
@@ -33,7 +100,7 @@ if (-not (Test-IsAdministrator)) {
         exit $child.ExitCode
     }
     catch {
-        Write-Error "The .NET SDK is missing and the native elevation prompt was cancelled or unavailable. No build was started."
+        Write-Error "The exact .NET SDK $requiredSdk is missing and the native consent prompt was cancelled or unavailable. No build was started."
         exit 1
     }
 }
@@ -53,9 +120,7 @@ if (-not $choco) {
     finally {
         Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
     }
-    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $env:Path = "$machinePath;$userPath"
+    Add-InstalledPathsToProcessPath
     $choco = Get-Command choco.exe -ErrorAction SilentlyContinue
 }
 
@@ -64,21 +129,31 @@ if (-not $choco) {
     exit 1
 }
 
-Write-Output 'Installing the .NET 10 SDK through Chocolatey.'
-& $choco.Source install dotnet-10.0-sdk --yes --no-progress
+$sdksBeforeInstall = @(Get-DotnetSdks)
+Write-Output "Installing .NET SDK $requiredSdk from Chocolatey package $packageId at exact package version $requiredSdk."
+& $choco.Source install $packageId "--version=$requiredSdk" --yes --no-progress
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Chocolatey could not install dotnet-10.0-sdk. Exit code: $LASTEXITCODE."
+    Write-Error "Chocolatey could not install $packageId version $requiredSdk. Exit code: $LASTEXITCODE."
     exit 1
 }
 
-$machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-$env:Path = "$machinePath;$userPath"
-$available = Get-DotnetSdks
-if (-not ($available | Where-Object { ([version]$_).Major -eq $minimumMajor })) {
-    Write-Error '.NET 10 installation finished without a usable .NET 10 SDK.'
+Add-InstalledPathsToProcessPath
+$available = @(Get-DotnetSdks)
+$missingPreviousSdks = @($sdksBeforeInstall | Where-Object { $_ -notin $available })
+if ($missingPreviousSdks.Count -gt 0) {
+    Write-Error "The SDK installation did not preserve previously available SDKs: $($missingPreviousSdks -join ', ')."
+    exit 1
+}
+if ($requiredSdk -notin $available) {
+    Write-Error "Chocolatey completed without a usable .NET SDK $requiredSdk."
     exit 1
 }
 
-Write-Output 'The .NET 10 SDK is ready.'
+ $selectedSdk = Get-SelectedRepositorySdk
+if ($selectedSdk -ne $requiredSdk) {
+    Write-Error "The repository selected SDK '$selectedSdk' after installation; expected $requiredSdk."
+    exit 1
+}
+
+Write-Output ".NET SDK $requiredSdk is ready; existing SDKs were preserved."
 exit 0
