@@ -23,7 +23,7 @@ $null = New-Item -ItemType File -Force -Path (Join-Path $output '.nojekyll')
 $docsOutput = Join-Path $output 'docs'
 New-Item -ItemType Directory -Force -Path $docsOutput | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'docs\README.md') -Destination (Join-Path $docsOutput 'README.md') -Force
-foreach ($section in @('deployment', 'security', 'completeness', 'features', 'wiki')) {
+foreach ($section in @('api', 'deployment', 'security', 'completeness', 'features', 'wiki')) {
     $sourceSection = Join-Path $root "docs\$section"
     if (Test-Path -LiteralPath $sourceSection -PathType Container) {
         $sectionOutput = Join-Path $docsOutput $section
@@ -31,7 +31,7 @@ foreach ($section in @('deployment', 'security', 'completeness', 'features', 'wi
         Copy-Item -Path (Join-Path $sourceSection '*') -Destination $sectionOutput -Recurse -Force
     }
 }
-$template = Get-Content -LiteralPath $articleTemplatePath -Raw
+$template = Get-Content -LiteralPath $articleTemplatePath -Encoding utf8 -Raw
 $codeTick = [string][char]96
 $codePattern = [regex]::Escape($codeTick) + '([^' + [regex]::Escape($codeTick) + ']+)' + [regex]::Escape($codeTick)
 
@@ -105,7 +105,7 @@ foreach ($articleSource in $articleSources) {
     if ([string]::IsNullOrEmpty($directory)) { $depth = 1 }
     else { $depth = 1 + $directory.Split('/').Count }
     $prefix = '../' * $depth
-    $markdown = Get-Content -LiteralPath $articleSource.FullName -Raw
+    $markdown = Get-Content -LiteralPath $articleSource.FullName -Encoding utf8 -Raw
     $titleMatch = [regex]::Match($markdown, '(?m)^# (.+)$')
     $title = if ($titleMatch.Success) { [System.Net.WebUtility]::HtmlEncode($titleMatch.Groups[1].Value.Trim()) } else { 'Documentation' }
     $body = Convert-MarkdownToHtml $markdown

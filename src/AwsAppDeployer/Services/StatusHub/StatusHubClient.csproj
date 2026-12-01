@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>StatusHubClient</AssemblyName>
+    <RootNamespace>StatusHub</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="StatusHubJson.cs" />
+    <Compile Include="StatusHubPrivateEmission.cs" />
+    <Compile Include="StatusHubProcess.cs" />
+    <Compile Include="StatusHubClient.cs" />
+    <Compile Include="StatusHubWorktreeReporter.cs" />
+  </ItemGroup>
+</Project>

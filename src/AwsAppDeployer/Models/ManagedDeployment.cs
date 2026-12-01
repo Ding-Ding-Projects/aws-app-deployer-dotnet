@@ -1,0 +1,26 @@
+namespace AwsAppDeployer.Models;
+
+public sealed record ManagedDeployment(
+    string Id,
+    string DisplayName,
+    string ProfileName,
+    string Region,
+    string StackName,
+    string ProjectName,
+    string ImageUri,
+    int ContainerPort,
+    string HealthCheckPath,
+    string VpcId,
+    string[] PublicSubnetIds,
+    string[] PrivateSubnetIds,
+    string TlsCertificateArn,
+    string ServiceUrl,
+    string EcsClusterName,
+    string EcsServiceName,
+    string TargetGroupArn,
+    int DesiredTaskCount,
+    int RunningTaskCount,
+    int HealthyTargetCount,
+    int ApplicationHealthStatusCode,
+    DateTimeOffset VerifiedAtUtc,
+    int ResumeTaskCount = 0);

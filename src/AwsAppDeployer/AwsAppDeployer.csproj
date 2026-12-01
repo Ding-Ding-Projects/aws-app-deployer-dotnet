@@ -3,23 +3,49 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>AwsAppDeployer</AssemblyName>
     <RootNamespace>AwsAppDeployer</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.CloudFormation" />
+    <PackageReference Include="AWSSDK.CloudWatchLogs" />
+    <PackageReference Include="AWSSDK.EC2" />
+    <PackageReference Include="AWSSDK.ECS" />
     <PackageReference Include="AWSSDK.ECR" />
+    <PackageReference Include="AWSSDK.ElasticLoadBalancingV2" />
     <PackageReference Include="AWSSDK.SecurityToken" />
     <PackageReference Include="AWSSDK.SSO" />
     <PackageReference Include="AWSSDK.SSOOIDC" />
     <PackageReference Include="MaterialDesignThemes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Services\StatusHub\StatusHubClient.csproj" />
+    <Compile Remove="Services\StatusHub\StatusHubClient.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubJson.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubPrivateEmission.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubProcess.cs" />
+    <Compile Remove="Services\StatusHub\StatusHubWorktreeReporter.cs" />
+    <Compile Remove="Services\StatusHub\bin\**\*.cs" />
+    <Compile Remove="Services\StatusHub\obj\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BuildTimeUtc)' != ''">
+    <AssemblyMetadata Include="BuildTimeUtc" Value="$(BuildTimeUtc)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SourceCommit)' != ''">
+    <AssemblyMetadata Include="SourceCommit" Value="$(SourceCommit)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SourceBranch)' != ''">
+    <AssemblyMetadata Include="SourceBranch" Value="$(SourceBranch)" />
   </ItemGroup>
 
 </Project>

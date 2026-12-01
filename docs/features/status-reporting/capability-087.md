@@ -6,7 +6,9 @@
 
 ## What remains
 
-A task-level status record exists. Product-side registration and runtime status behavior remain unimplemented.
+The WPF source now includes the C# Status Hub client, a Settings status panel, session start and operation updates, reply polling, and a bounded terminal update when the window closes. The client requires an explicitly configured `STATUS_HUB_URL`; it remains unconfigured by default and fails closed when preflight or the ingest credential is missing. Credentials are not stored in application settings.
+
+The current source candidate has not been rebuilt or connected to an authorized live Status Hub session. A usable reply workflow, accepted status readback, built-app interaction, and the complete localized and accessible surface remain unverified or incomplete.
 
 ## Completion evidence
 

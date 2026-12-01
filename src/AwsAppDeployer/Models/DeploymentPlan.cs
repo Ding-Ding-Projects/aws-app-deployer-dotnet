@@ -5,6 +5,7 @@ public sealed record DeploymentPlan(
     string ProjectName,
     string ImageUri,
     int ContainerPort,
+    int DesiredTaskCount,
     string HealthCheckPath,
     string VpcId,
     IReadOnlyList<string> PublicSubnetIds,
@@ -21,6 +22,8 @@ public sealed record DeploymentPlan(
             throw new InvalidOperationException("Publish an image to ECR before deploying.");
         if (ContainerPort is < 1 or > 65535)
             throw new InvalidOperationException("Container port must be between 1 and 65535.");
+        if (DesiredTaskCount is < 1 or > 10)
+            throw new InvalidOperationException("Desired task count must be between 1 and 10.");
         if (!HealthCheckPath.StartsWith("/", StringComparison.Ordinal))
             throw new InvalidOperationException("Health check path must start with '/'.");
         if (string.IsNullOrWhiteSpace(VpcId))
@@ -29,8 +32,11 @@ public sealed record DeploymentPlan(
             throw new InvalidOperationException("Choose at least two public subnets in different Availability Zones for the load balancer.");
         if (PrivateSubnetIds.Count < 2)
             throw new InvalidOperationException("Choose at least two private subnets in different Availability Zones for the Fargate tasks.");
-        if (PublicSubnetIds.Intersect(PrivateSubnetIds, StringComparer.OrdinalIgnoreCase).Any())
-            throw new InvalidOperationException("Use separate public subnets for the load balancer and private subnets for application tasks.");
+        var allSubnetIds = PublicSubnetIds.Concat(PrivateSubnetIds).ToArray();
+        if (allSubnetIds.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidOperationException("Enter a subnet ID in every public and private subnet entry.");
+        if (allSubnetIds.Distinct(StringComparer.OrdinalIgnoreCase).Count() != allSubnetIds.Length)
+            throw new InvalidOperationException("Subnet IDs must be unique across the public load-balancer and private task lists.");
         if (!string.IsNullOrWhiteSpace(TlsCertificateArn) && !TlsCertificateArn.StartsWith("arn:", StringComparison.Ordinal))
             throw new InvalidOperationException("The TLS certificate must be an ACM ARN in the selected region.");
     }

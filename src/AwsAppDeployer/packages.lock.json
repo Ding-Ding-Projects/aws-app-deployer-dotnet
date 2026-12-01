@@ -11,6 +11,24 @@
           "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
         }
       },
+      "AWSSDK.CloudWatchLogs": {
+        "type": "Direct",
+        "requested": "[4.1.0.2, )",
+        "resolved": "4.1.0.2",
+        "contentHash": "6moUgVXCK02HQ5PDg4qCnGAC3+PR2AhWzGdbTYdt/FEAjI+3v1RoSCyrqroynbdoonwormMMFLEW0Yv6SrpkLw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "AWSSDK.EC2": {
+        "type": "Direct",
+        "requested": "[4.1.5, )",
+        "resolved": "4.1.5",
+        "contentHash": "Wi3rfC4N7RU5dFb1sVa/KBezcPk1iSWpad2N6HHl2sA40OHDY/7z9Qxi1fAwsED0zkcKjZsMAUIQ49RQdwfPUw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
       "AWSSDK.ECR": {
         "type": "Direct",
         "requested": "[4.1.2, )",
@@ -18,6 +36,24 @@
         "contentHash": "aEdWL15521LZemBjJP5hCG9DfDyFDdSyi3xx/z9D0N9w7U3/UgkAradHT/p1PIm/0QoF/vhT+Jmw7Mh9VHPpAw==",
         "dependencies": {
           "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "AWSSDK.ECS": {
+        "type": "Direct",
+        "requested": "[4.1.1.1, )",
+        "resolved": "4.1.1.1",
+        "contentHash": "1WE41p1HojT6F8Fw+DcGsByHMl9eD4x79sfoZk4u3l043BaiuaI3I8/8uY70jYVXuHjZWDG6mGF5jpNZP/zgyQ==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "AWSSDK.ElasticLoadBalancingV2": {
+        "type": "Direct",
+        "requested": "[4.1.1, )",
+        "resolved": "4.1.1",
+        "contentHash": "xy5S08nFKeYIguRgvSo1vi4IFf6yroARJnLhCzEni9xffMylPJicWcuXX7ZzvCLJqnjVh6vsdSTbxgKpdw0/hg==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
         }
       },
       "AWSSDK.SecurityToken": {
@@ -57,6 +93,12 @@
           "Microsoft.Xaml.Behaviors.Wpf": "1.1.142"
         }
       },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.9, )",
+        "resolved": "10.0.9",
+        "contentHash": "4Iw41e2h7I4t70SJcX2GCmbyKJIlA273Cfm9RJMM050/3VBejGAG1KcthP5Z2L6SQcbfbf6BhNWO26+ZG+GzMg=="
+      },
       "AWSSDK.Core": {
         "type": "Transitive",
         "resolved": "4.1.1.2",
@@ -85,7 +127,11 @@
         "type": "Transitive",
         "resolved": "11.0.0",
         "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
+      },
+      "statushubclient": {
+        "type": "Project"
       }
-    }
+    },
+    "net10.0-windows7.0/win-x64": {}
   }
 }
