@@ -20,6 +20,15 @@
           "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
         }
       },
+      "AWSSDK.EC2": {
+        "type": "Direct",
+        "requested": "[4.1.5, )",
+        "resolved": "4.1.5",
+        "contentHash": "Wi3rfC4N7RU5dFb1sVa/KBezcPk1iSWpad2N6HHl2sA40OHDY/7z9Qxi1fAwsED0zkcKjZsMAUIQ49RQdwfPUw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
       "AWSSDK.ECR": {
         "type": "Direct",
         "requested": "[4.1.2, )",

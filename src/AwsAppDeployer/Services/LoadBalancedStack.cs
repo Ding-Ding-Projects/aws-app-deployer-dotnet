@@ -12,6 +12,8 @@ namespace AwsAppDeployer.Services;
 
 public sealed class LoadBalancedStack
 {
+    private readonly NetworkPreflight _networkPreflight = new();
+
     public string BuildTemplate() => Template;
 
     public async Task<DeploymentResult> CheckHealthAsync(
@@ -76,6 +78,7 @@ public sealed class LoadBalancedStack
         CancellationToken cancellationToken)
     {
         plan.ValidateForDeployment();
+        await _networkPreflight.ValidateAsync(session, plan, cancellationToken);
         using var cloudFormation = session.CreateCloudFormationClient();
         output("Creating a new CloudFormation stack with termination protection enabled.");
         try

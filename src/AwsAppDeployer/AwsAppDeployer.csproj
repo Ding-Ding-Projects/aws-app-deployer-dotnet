@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="AWSSDK.CloudFormation" />
     <PackageReference Include="AWSSDK.CloudWatchLogs" />
+    <PackageReference Include="AWSSDK.EC2" />
     <PackageReference Include="AWSSDK.ECS" />
     <PackageReference Include="AWSSDK.ECR" />
     <PackageReference Include="AWSSDK.ElasticLoadBalancingV2" />
